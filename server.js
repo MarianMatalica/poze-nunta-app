@@ -117,7 +117,7 @@ app.get("/admin", async (req, res) => {
     res
       .status(500)
       .send(
-        "Nu am putut citi evenimentele de pe Digi Storage. Verifica DIGI_WEBDAV_URL / DIGI_USER / DIGI_APP_PASSWORD. Detaliu: " +
+        "Nu am putut citi evenimentele de pe Digi Storage. Verifica DIGI_USER / DIGI_APP_PASSWORD. Detaliu: " +
           err.message
       );
   }
