@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Upload poze de la invitați (scan QR) direct pe Digi Storage",
   "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js"
   },
@@ -12,7 +15,6 @@
     "express": "^4.19.2",
     "express-basic-auth": "^1.2.1",
     "multer": "^2.0.0",
-    "qrcode": "^1.5.4",
-    "webdav": "^5.3.0"
+    "qrcode": "^1.5.4"
   }
 }
