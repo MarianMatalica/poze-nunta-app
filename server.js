@@ -8,6 +8,11 @@ const crypto = require("crypto");
 
 const digi = require("./lib/digiStore");
 
+// plasa de siguranta: o eroare neprinsă nu trebuie sa opreasca tot serverul
+process.on("unhandledRejection", (err) => {
+  console.error("Unhandled rejection:", err);
+});
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
@@ -103,31 +108,53 @@ const adminAuth = basicAuth({
 app.use("/admin", adminAuth);
 
 app.get("/admin", async (req, res) => {
-  const events = await digi.loadEvents();
-  events.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  res.render("admin", { events, baseUrl: BASE_URL });
+  try {
+    const events = await digi.loadEvents();
+    events.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    res.render("admin", { events, baseUrl: BASE_URL });
+  } catch (err) {
+    console.error("Eroare /admin:", err);
+    res
+      .status(500)
+      .send(
+        "Nu am putut citi evenimentele de pe Digi Storage. Verifica DIGI_WEBDAV_URL / DIGI_USER / DIGI_APP_PASSWORD. Detaliu: " +
+          err.message
+      );
+  }
 });
 
 app.post("/admin/events", async (req, res) => {
-  const { mireasa, mire, data } = req.body;
-  if (!mireasa || !mire || !data) {
-    return res.status(400).send("Completeaza toate campurile.");
+  try {
+    const { mireasa, mire, data } = req.body;
+    if (!mireasa || !mire || !data) {
+      return res.status(400).send("Completeaza toate campurile.");
+    }
+    await digi.createEvent({ mireasa, mire, data });
+    res.redirect("/admin");
+  } catch (err) {
+    console.error("Eroare POST /admin/events:", err);
+    res
+      .status(500)
+      .send("Nu am putut crea evenimentul pe Digi Storage. Detaliu: " + err.message);
   }
-  await digi.createEvent({ mireasa, mire, data });
-  res.redirect("/admin");
 });
 
 app.get("/admin/events/:slug/qr.png", async (req, res) => {
-  const event = await digi.getEvent(req.params.slug);
-  if (!event) return res.status(404).send("Nu exista.");
-  const url = `${BASE_URL}/u/${event.slug}`;
-  const buffer = await QRCode.toBuffer(url, { width: 600, margin: 2 });
-  res.setHeader("Content-Type", "image/png");
-  res.setHeader(
-    "Content-Disposition",
-    `attachment; filename="cod-${event.slug}.png"`
-  );
-  res.send(buffer);
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event) return res.status(404).send("Nu exista.");
+    const url = `${BASE_URL}/u/${event.slug}`;
+    const buffer = await QRCode.toBuffer(url, { width: 600, margin: 2 });
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="cod-${event.slug}.png"`
+    );
+    res.send(buffer);
+  } catch (err) {
+    console.error("Eroare /admin/events/:slug/qr.png:", err);
+    res.status(500).send("Nu am putut genera codul QR. Detaliu: " + err.message);
+  }
 });
 
 app.get("/", (req, res) => {
