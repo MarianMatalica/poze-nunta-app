@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title><%= event.mireasa %> & <%= event.mire %> — Poze de la invitați</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="card">
+    <p class="brand">MarianM.ro foto</p>
+    <h1><%= event.mireasa %> &amp; <%= event.mire %></h1>
+    <p class="subtitle">Ai făcut poze frumoase în seara asta? Lasă-le aici.</p>
+
+    <form id="upload-form">
+      <input type="text" name="nume" id="nume-input" class="name-input" placeholder="Numele tău (opțional)" />
+
+      <label class="file-drop" id="file-drop">
+        <input type="file" name="poze" id="file-input" accept="image/*" multiple />
+        <span id="file-drop-text">Alege pozele din galerie</span>
+      </label>
+
+      <label class="consent">
+        <input type="checkbox" id="consent" required />
+        Sunt de acord ca pozele să fie folosite de MarianM.ro foto.
+      </label>
+
+      <button type="submit" id="submit-btn">Trimite pozele</button>
+    </form>
+
+    <div id="status"></div>
+  </main>
+
+  <script>
+    const form = document.getElementById("upload-form");
+    const fileInput = document.getElementById("file-input");
+    const dropText = document.getElementById("file-drop-text");
+    const status = document.getElementById("status");
+    const submitBtn = document.getElementById("submit-btn");
+
+    fileInput.addEventListener("change", () => {
+      const n = fileInput.files.length;
+      dropText.textContent = n > 0 ? `${n} poze selectate` : "Alege pozele din galerie";
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (fileInput.files.length === 0) {
+        status.textContent = "Alege cel puțin o poză.";
+        status.className = "error";
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Se trimit...";
+      status.textContent = "";
+      status.className = "";
+
+      const data = new FormData();
+      const numeInput = document.getElementById("nume-input");
+      data.append("nume", numeInput.value || "");
+      for (const f of fileInput.files) data.append("poze", f);
+
+      try {
+        const res = await fetch("/api/upload/<%= event.slug %>", {
+          method: "POST",
+          body: data,
+        });
+        const json = await res.json();
+        if (json.ok) {
+          status.textContent = "Mulțumim! Pozele au ajuns cu bine.";
+          status.className = "success";
+          form.reset();
+          dropText.textContent = "Alege pozele din galerie";
+          submitBtn.textContent = "Trimite pozele";
+        } else {
+          throw new Error(json.error || "Eroare necunoscută");
+        }
+      } catch (err) {
+        status.textContent = "Nu am putut trimite pozele. Încearcă din nou.";
+        status.className = "error";
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Trimite pozele";
+      }
+    });
+  </script>
+</body>
+</html>

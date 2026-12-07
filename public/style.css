@@ -1,0 +1,144 @@
+:root {
+  --gold: #b8995a;
+  --black: #111111;
+  --white: #ffffff;
+  --gray: #777777;
+  --bg: #f7f6f4;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  background: var(--bg);
+  color: var(--black);
+}
+
+.card {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: var(--white);
+}
+
+.brand {
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-size: 12px;
+  color: var(--gold);
+  margin-bottom: 24px;
+}
+
+h1 {
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.subtitle {
+  color: var(--gray);
+  margin-bottom: 32px;
+}
+
+#upload-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.name-input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.file-drop {
+  border: 2px dashed var(--gold);
+  border-radius: 8px;
+  padding: 32px 16px;
+  cursor: pointer;
+  color: var(--gray);
+  font-size: 15px;
+}
+
+.file-drop input { display: none; }
+
+.consent {
+  font-size: 13px;
+  color: var(--gray);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+}
+
+button {
+  background: var(--black);
+  color: var(--white);
+  border: none;
+  padding: 16px;
+  font-size: 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+}
+
+button:disabled { opacity: 0.6; }
+
+#status {
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+#status.success { color: #2e7d32; }
+#status.error { color: #c0392b; }
+
+/* --- admin --- */
+body.admin { background: var(--bg); font-family: Arial, sans-serif; }
+
+.admin-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
+.new-event {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.new-event input {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.new-event button {
+  padding: 10px 18px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--white);
+}
+
+th, td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+
+th { color: var(--gray); font-weight: 600; }

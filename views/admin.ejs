@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin — Poze Nunta</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body class="admin">
+  <main class="admin-wrap">
+    <h1>Evenimente</h1>
+
+    <form class="new-event" method="POST" action="/admin/events">
+      <input type="text" name="mireasa" placeholder="Nume mireasă" required />
+      <input type="text" name="mire" placeholder="Nume mire" required />
+      <input type="date" name="data" required />
+      <button type="submit">Creează eveniment</button>
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Cuplu</th>
+          <th>Data</th>
+          <th>Poze primite</th>
+          <th>Link invitați</th>
+          <th>Cod QR</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% events.forEach(ev => { %>
+        <tr>
+          <td><%= ev.mireasa %> &amp; <%= ev.mire %></td>
+          <td><%= ev.data %></td>
+          <td><%= ev.uploads || 0 %></td>
+          <td><a href="<%= baseUrl %>/u/<%= ev.slug %>" target="_blank"><%= baseUrl %>/u/<%= ev.slug %></a></td>
+          <td><a href="/admin/events/<%= ev.slug %>/qr.png">Descarcă QR</a></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>
