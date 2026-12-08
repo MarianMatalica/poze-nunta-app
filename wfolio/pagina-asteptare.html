@@ -34,6 +34,9 @@
 (function () {
   var cutie = document.getElementById("pm-asteptare");
   if (!cutie) return;
+  // Wfolio pune blocul intr-un container care strica "position: fixed"; il mutam direct in body.
+  document.body.appendChild(cutie);
+  document.documentElement.style.overflow = "hidden";
   var SERVER = cutie.getAttribute("data-server");
   var tinta = decodeURIComponent((location.hash || "").slice(1));
   var $ = function (id) { return document.getElementById(id); };
