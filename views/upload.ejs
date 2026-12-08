@@ -1,87 +1,292 @@
-<!DOCTYPE html>
+<%
+  const luni = ["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
+  let dataFrumoasa = event.data;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(event.data || "");
+  if (m) dataFrumoasa = `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}`;
+  const cuVideo = !!event.allowVideo;
+  const miri = `${event.mireasa} și ${event.mire}`;
+%><!DOCTYPE html>
 <html lang="ro">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title><%= event.mireasa %> & <%= event.mire %> — Poze de la invitați</title>
-<link rel="stylesheet" href="/style.css" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title><%= event.mireasa %> &amp; <%= event.mire %> — trimite pozele tale</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#eef1ec" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/guest.css" />
 </head>
 <body>
-  <main class="card">
-    <p class="brand">MarianM.ro foto</p>
-    <h1><%= event.mireasa %> &amp; <%= event.mire %></h1>
-    <p class="subtitle">Ai făcut poze frumoase în seara asta? Lasă-le aici.</p>
+<main class="pagina">
 
-    <form id="upload-form">
-      <input type="text" name="nume" id="nume-input" class="name-input" placeholder="Numele tău (opțional)" />
+  <header class="cuplu">
+    <h1><span><%= event.mireasa %></span><span class="si">&amp; <%= event.mire %></span></h1>
+    <p class="data"><%= dataFrumoasa %></p>
+    <p class="indemn">Ai prins un moment frumos? Trimite-l aici. <%= cuVideo ? "Pozele și filmările" : "Pozele" %> ajung direct la <%= miri %>.</p>
+  </header>
 
-      <label class="file-drop" id="file-drop">
-        <input type="file" name="poze" id="file-input" accept="image/*" multiple />
-        <span id="file-drop-text">Alege pozele din galerie</span>
+  <form class="trimite" id="form-poze" novalidate>
+    <label class="alege" id="alege">
+      <input type="file" id="fisiere" multiple accept="<%= cuVideo ? 'image/*,video/*' : 'image/*' %>" />
+      <strong id="alege-titlu"><%= cuVideo ? "Alege poze și filmări" : "Alege poze" %></strong>
+      <small id="alege-detalii">din galeria telefonului, câte vrei</small>
+    </label>
+
+    <label class="camp">
+      <span>Numele tău <em>(opțional)</em></span>
+      <input type="text" id="nume" autocomplete="name" maxlength="60" placeholder="ca să știe mirii de la cine sunt" />
+    </label>
+
+    <label class="acord">
+      <input type="checkbox" id="acord" />
+      <span>Sunt de acord ca <%= settings.fotograf %> să poată folosi ce trimit.</span>
+    </label>
+
+    <button type="submit" class="buton" id="buton-trimite">Trimite</button>
+    <p class="eroare" id="eroare-poze" role="alert"></p>
+  </form>
+
+  <section class="mesaj" aria-labelledby="titlu-mesaj">
+    <h2 id="titlu-mesaj">Câteva cuvinte pentru miri</h2>
+    <p>Un gând, o urare, o amintire cu ei. <%= event.mireasa %> și <%= event.mire %> le vor citi pe toate.</p>
+    <form id="form-mesaj" novalidate>
+      <label class="camp">
+        <span>Mesajul tău</span>
+        <textarea id="text-mesaj" maxlength="2000"></textarea>
       </label>
-
-      <label class="consent">
-        <input type="checkbox" id="consent" required />
-        Sunt de acord ca pozele să fie folosite de MarianM.ro foto.
+      <label class="camp">
+        <span>Semnătura <em>(opțional)</em></span>
+        <input type="text" id="nume-mesaj" maxlength="80" placeholder="de exemplu, Ana și Mihai, nașii" />
       </label>
-
-      <button type="submit" id="submit-btn">Trimite pozele</button>
+      <button type="submit" class="buton contur" id="buton-mesaj">Trimite mesajul</button>
+      <p class="eroare" id="eroare-mesaj" role="alert"></p>
     </form>
+    <div class="multumim-mesaj" id="multumim-mesaj" hidden>
+      Mesajul tău a ajuns. Mulțumim!
+    </div>
+  </section>
 
-    <div id="status"></div>
-  </main>
+  <footer class="fotograf">
+    <h2><%= settings.fotograf %></h2>
+    <p><%= settings.despre %></p>
+    <div class="linkuri">
+      <a class="plin" href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">Urmărește-mă pe Instagram</a>
+      <a href="<%= settings.site %>" target="_blank" rel="noopener"><%= settings.site.replace(/^https?:\/\//, "") %></a>
+    </div>
+  </footer>
+</main>
 
-  <script>
-    const form = document.getElementById("upload-form");
-    const fileInput = document.getElementById("file-input");
-    const dropText = document.getElementById("file-drop-text");
-    const status = document.getElementById("status");
-    const submitBtn = document.getElementById("submit-btn");
+<div class="fereastra" id="fereastra" hidden role="dialog" aria-modal="true" aria-labelledby="f-titlu">
+  <div class="foaie">
+    <h2 id="f-titlu">Se trimit</h2>
+    <div class="bara" aria-hidden="true"><div id="f-bara"></div></div>
+    <div class="stadiu"><span id="f-cate"></span><span id="f-procent"></span></div>
+    <p class="nota" id="f-nota">Lasă pagina deschisă până se termină.</p>
+    <p class="gata-text" id="f-gata" hidden></p>
+    <button type="button" class="buton" id="f-reincearca" hidden>Încearcă din nou</button>
+    <button type="button" class="buton contur" id="f-inchide" hidden>Trimite și altele</button>
+    <p class="insta" id="f-insta" hidden>Între timp, vezi ce fotografiez: <a href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">@<%= settings.instagram %></a></p>
+  </div>
+</div>
 
-    fileInput.addEventListener("change", () => {
-      const n = fileInput.files.length;
-      dropText.textContent = n > 0 ? `${n} poze selectate` : "Alege pozele din galerie";
+<script>
+(() => {
+  const SLUG = <%- JSON.stringify(event.slug) %>;
+  const CU_VIDEO = <%- JSON.stringify(cuVideo) %>;
+  const MIRI = <%- JSON.stringify(miri) %>;
+  const $ = (id) => document.getElementById(id);
+
+  // 1 poză, 2 poze, 20 de poze
+  const numar = (n, unu, multe) => n === 1 ? `1 ${unu}` : (n % 100 >= 20 || n % 100 === 0 ? `${n} de ${multe}` : `${n} ${multe}`);
+  const mb = (b) => b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1).replace(".", ",")} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`;
+  const eVideo = (f) => (f.type || "").startsWith("video/") || /\.(mov|mp4|m4v|3gp|webm)$/i.test(f.name);
+  const descriere = (files) => {
+    const v = files.filter(eVideo).length, p = files.length - v;
+    const parti = [];
+    if (p) parti.push(numar(p, "poză", "poze"));
+    if (v) parti.push(numar(v, "filmare", "filmări"));
+    return parti.join(" și ");
+  };
+
+  // ---------- alegerea fisierelor ----------
+  const input = $("fisiere");
+  let alese = [];
+  input.addEventListener("change", () => {
+    alese = Array.from(input.files);
+    const total = alese.reduce((s, f) => s + f.size, 0);
+    if (alese.length) {
+      $("alege-titlu").textContent = descriere(alese);
+      $("alege-detalii").textContent = `${mb(total)}, apasă ca să alegi altele`;
+      $("alege").classList.add("are-fisiere");
+    } else {
+      $("alege-titlu").textContent = CU_VIDEO ? "Alege poze și filmări" : "Alege poze";
+      $("alege-detalii").textContent = "din galeria telefonului, câte vrei";
+      $("alege").classList.remove("are-fisiere");
+    }
+    $("eroare-poze").textContent = "";
+  });
+
+  // ---------- fereastra ----------
+  const f = {
+    box: $("fereastra"), titlu: $("f-titlu"), bara: $("f-bara"), cate: $("f-cate"), procent: $("f-procent"),
+    nota: $("f-nota"), gata: $("f-gata"), reincearca: $("f-reincearca"), inchide: $("f-inchide"), insta: $("f-insta"),
+  };
+  function arata(stare, date = {}) {
+    f.box.hidden = false;
+    const trimite = stare === "trimite";
+    f.nota.hidden = !trimite;
+    f.gata.hidden = trimite;
+    f.reincearca.hidden = stare !== "partial";
+    f.inchide.hidden = trimite;
+    f.insta.hidden = stare !== "gata";
+    if (trimite) {
+      f.titlu.textContent = "Se trimit";
+    } else if (stare === "gata") {
+      f.titlu.textContent = "Au ajuns";
+      f.gata.textContent = `${date.text} la ${MIRI}. Mulțumim!`;
+      f.bara.style.width = "100%";
+    } else {
+      f.titlu.textContent = "N-au ajuns toate";
+      f.gata.textContent = date.text;
+    }
+  }
+  f.inchide.addEventListener("click", () => {
+    f.box.hidden = true;
+    input.value = "";
+    input.dispatchEvent(new Event("change"));
+  });
+
+  // ---------- trimiterea ----------
+  let directMerge = true;
+  let deTrimis = [];
+  let inLucru = false;
+
+  function post(url, body, onProgress) {
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", url);
+      xhr.upload.addEventListener("progress", (e) => onProgress(e.loaded));
+      xhr.onload = () => resolve(xhr.status);
+      xhr.onerror = () => resolve(0);
+      xhr.onabort = () => resolve(0);
+      xhr.send(body);
     });
+  }
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (fileInput.files.length === 0) {
-        status.textContent = "Alege cel puțin o poză.";
-        status.className = "error";
-        return;
-      }
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Se trimit...";
-      status.textContent = "";
-      status.className = "";
-
-      const data = new FormData();
-      const numeInput = document.getElementById("nume-input");
-      data.append("nume", numeInput.value || "");
-      for (const f of fileInput.files) data.append("poze", f);
-
+  async function trimiteUnul(item, nume, onProgress) {
+    if (item.link && directMerge) {
+      const fd = new FormData();
+      fd.append("file", item.file, item.filename);
+      const st = await post(item.link, fd, onProgress);
+      if (st >= 200 && st < 300) return true;
+      // Poate a ajuns, dar raspunsul n-a putut fi citit. Verificam.
       try {
-        const res = await fetch("/api/upload/<%= event.slug %>", {
-          method: "POST",
-          body: data,
-        });
-        const json = await res.json();
-        if (json.ok) {
-          status.textContent = "Mulțumim! Pozele au ajuns cu bine.";
-          status.className = "success";
-          form.reset();
-          dropText.textContent = "Alege pozele din galerie";
-          submitBtn.textContent = "Trimite pozele";
-        } else {
-          throw new Error(json.error || "Eroare necunoscută");
-        }
-      } catch (err) {
-        status.textContent = "Nu am putut trimite pozele. Încearcă din nou.";
-        status.className = "error";
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Trimite pozele";
-      }
-    });
-  </script>
+        const r = await fetch(`/api/exists/${SLUG}?kind=${item.kind}&f=${encodeURIComponent(item.filename)}`).then((x) => x.json());
+        if (r.exists) return true;
+      } catch (e) {}
+      if (st === 0) directMerge = false;
+    }
+    onProgress(0);
+    const fd = new FormData();
+    fd.append("filename", item.filename);
+    fd.append("nume", nume);
+    fd.append("file", item.file, item.file.name);
+    const st = await post(`/api/upload-file/${SLUG}`, fd, onProgress);
+    return st >= 200 && st < 300;
+  }
+
+  async function trimite(items, nume) {
+    inLucru = true;
+    let lock = null;
+    try { lock = await navigator.wakeLock?.request("screen"); } catch (e) {}
+    const total = items.reduce((s, i) => s + i.file.size, 0) || 1;
+    let terminat = 0, ok = 0;
+    const esuate = [];
+    arata("trimite");
+    const afis = (curent) => {
+      const p = Math.min(99, Math.floor(((terminat + curent) / total) * 100));
+      f.bara.style.width = p + "%";
+      f.procent.textContent = p + "%";
+    };
+    for (let i = 0; i < items.length; i++) {
+      f.cate.textContent = `${i + 1} din ${items.length}`;
+      afis(0);
+      const reusit = await trimiteUnul(items[i], nume, afis);
+      terminat += items[i].file.size;
+      if (reusit) ok++; else esuate.push(items[i]);
+    }
+    afis(0);
+    try { await lock?.release(); } catch (e) {}
+    inLucru = false;
+    deTrimis = esuate;
+    if (!esuate.length) {
+      f.procent.textContent = "100%";
+      arata("gata", { text: items.length === 1 ? (eVideo(items[0].file) ? "Filmarea a ajuns" : "Poza a ajuns") : `${descriere(items.map((x) => x.file))} au ajuns` });
+    } else {
+      arata("partial", { text: `${numar(ok, "fișier a ajuns", "fișiere au ajuns")}. ${numar(esuate.length, "fișier n-a ajuns", "fișiere n-au ajuns")}, de obicei din cauza semnalului. Încearcă din nou, cele trimise deja nu se dublează.` });
+    }
+  }
+
+  window.addEventListener("beforeunload", (e) => { if (inLucru) { e.preventDefault(); e.returnValue = ""; } });
+
+  f.reincearca.addEventListener("click", () => trimite(deTrimis, $("nume").value.trim()));
+
+  $("form-poze").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("eroare-poze");
+    err.textContent = "";
+    if (!alese.length) { err.textContent = "Alege mai întâi pozele."; return; }
+    if (!$("acord").checked) { err.textContent = "Bifează acordul de mai sus ca să poți trimite."; return; }
+    const nume = $("nume").value.trim();
+    const btn = $("buton-trimite");
+    btn.disabled = true;
+    btn.textContent = "Se pregătește...";
+    try {
+      const res = await fetch(`/api/prepare/${SLUG}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nume, files: alese.map((x) => ({ name: x.name, size: x.size, type: x.type })) }),
+      });
+      const json = await res.json();
+      if (!json.ok) { err.textContent = json.error; return; }
+      const items = json.files.map((info, i) => ({ ...info, file: alese[i] }));
+      await trimite(items, nume);
+    } catch (ex) {
+      err.textContent = "Nu s-a putut trimite. Verifică semnalul și încearcă din nou.";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Trimite";
+    }
+  });
+
+  // ---------- mesajul ----------
+  $("form-mesaj").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("eroare-mesaj");
+    err.textContent = "";
+    const text = $("text-mesaj").value.trim();
+    if (text.length < 2) { err.textContent = "Scrie câteva cuvinte înainte să trimiți."; return; }
+    const btn = $("buton-mesaj");
+    btn.disabled = true;
+    try {
+      const res = await fetch(`/api/message/${SLUG}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, nume: $("nume-mesaj").value.trim() || $("nume").value.trim() }),
+      });
+      const json = await res.json();
+      if (!json.ok) { err.textContent = json.error; return; }
+      $("form-mesaj").hidden = true;
+      $("multumim-mesaj").hidden = false;
+    } catch (ex) {
+      err.textContent = "Mesajul n-a plecat. Verifică semnalul și încearcă din nou.";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
 </body>
 </html>

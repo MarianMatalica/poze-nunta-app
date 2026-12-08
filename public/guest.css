@@ -1,0 +1,357 @@
+/* Pagina invitatilor — culorile si fonturile marianm.ro */
+:root {
+  --fond: #eef1ec;
+  --panou: #e1e7de;
+  --hartie: #f7f9f5;
+  --text: #1c2624;
+  --text-slab: #4b5753;
+  --linie: #a9b59a;
+  --visiniu: #6e1f24;
+  --visiniu-inchis: #561419;
+  --serif: "Gloock", Georgia, serif;
+  --sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+a { color: var(--visiniu); }
+
+:focus-visible {
+  outline: 2px solid var(--visiniu);
+  outline-offset: 3px;
+}
+
+.pagina {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- Numele mirilor ---------- */
+.cuplu {
+  padding: 56px 0 8px;
+}
+
+.cuplu h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(52px, 17vw, 92px);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+}
+
+.cuplu h1 span { display: block; }
+
+.cuplu h1 .si {
+  padding-left: 0.55em;
+}
+
+.cuplu .data {
+  margin: 22px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--linie);
+  color: var(--text-slab);
+  font-size: 15px;
+}
+
+.indemn {
+  margin: 28px 0 0;
+  font-size: 19px;
+  line-height: 1.5;
+  max-width: 30em;
+}
+
+/* ---------- Trimiterea pozelor ---------- */
+.trimite {
+  margin-top: 32px;
+}
+
+.alege {
+  position: relative;
+  display: block;
+  padding: 30px 24px 28px;
+  background: var(--hartie);
+  border: 1px solid var(--linie);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.alege:hover { border-color: var(--text); }
+
+.alege input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.alege:focus-within {
+  outline: 2px solid var(--visiniu);
+  outline-offset: 3px;
+}
+
+.alege strong {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.alege small {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-slab);
+  font-size: 15px;
+}
+
+.alege.are-fisiere strong { color: var(--visiniu); }
+
+.camp {
+  display: block;
+  margin-top: 20px;
+}
+
+.camp span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.camp em {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-slab);
+}
+
+input[type="text"],
+textarea {
+  width: 100%;
+  padding: 13px 14px;
+  font: inherit;
+  color: var(--text);
+  background: var(--hartie);
+  border: 1px solid var(--linie);
+  border-radius: 3px;
+}
+
+input[type="text"]:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--text);
+}
+
+textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.acord {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-top: 18px;
+  font-size: 15px;
+  color: var(--text-slab);
+}
+
+.acord input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--visiniu);
+}
+
+.buton {
+  display: block;
+  width: 100%;
+  margin-top: 22px;
+  padding: 16px 20px;
+  font: 600 17px/1.2 var(--sans);
+  color: #fff;
+  background: var(--visiniu);
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.buton:hover { background: var(--visiniu-inchis); }
+
+.buton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.buton.contur {
+  color: var(--visiniu);
+  background: transparent;
+  border: 1px solid var(--visiniu);
+}
+
+.buton.contur:hover {
+  color: #fff;
+  background: var(--visiniu);
+}
+
+.eroare {
+  margin: 14px 0 0;
+  color: var(--visiniu);
+  font-size: 15px;
+}
+
+.eroare:empty { display: none; }
+
+/* ---------- Mesaj pentru miri ---------- */
+.mesaj {
+  margin: 56px -24px 0;
+  padding: 40px 24px 44px;
+  background: var(--panou);
+}
+
+h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.mesaj p {
+  margin: 10px 0 0;
+  color: var(--text-slab);
+}
+
+.multumim-mesaj {
+  margin-top: 20px;
+  padding: 18px 20px;
+  background: var(--hartie);
+  border-left: 3px solid var(--visiniu);
+}
+
+/* ---------- Fotograful ---------- */
+.fotograf {
+  padding: 48px 0 64px;
+}
+
+.fotograf h2 { font-size: 28px; }
+
+.fotograf p {
+  margin: 12px 0 0;
+  max-width: 30em;
+}
+
+.fotograf .linkuri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.fotograf .linkuri a {
+  padding: 12px 18px;
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+  border: 1px solid var(--visiniu);
+  border-radius: 3px;
+}
+
+.fotograf .linkuri a.plin {
+  color: #fff;
+  background: var(--visiniu);
+}
+
+/* ---------- Fereastra de trimitere ---------- */
+.fereastra {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(28, 38, 36, 0.55);
+}
+
+.fereastra[hidden] { display: none; }
+
+.foaie {
+  width: 100%;
+  max-width: 560px;
+  padding: 30px 24px calc(30px + env(safe-area-inset-bottom));
+  background: var(--hartie);
+  border-radius: 6px 6px 0 0;
+  animation: urca 0.28s ease-out;
+}
+
+@media (min-width: 640px) {
+  .fereastra { align-items: center; }
+  .foaie { border-radius: 6px; }
+}
+
+@keyframes urca {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.foaie h2 { font-size: 30px; }
+
+.bara {
+  height: 6px;
+  margin-top: 22px;
+  background: var(--panou);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bara div {
+  height: 100%;
+  width: 0;
+  background: var(--visiniu);
+  transition: width 0.25s linear;
+}
+
+.stadiu {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.foaie .nota {
+  margin: 16px 0 0;
+  color: var(--text-slab);
+  font-size: 15px;
+}
+
+.foaie .gata-text { margin: 12px 0 0; }
+
+.foaie .insta {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--linie);
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foaie { animation: none; }
+  .bara div { transition: none; }
+}

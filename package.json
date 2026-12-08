@@ -4,7 +4,7 @@
   "description": "Upload poze de la invitați (scan QR) direct pe Digi Storage",
   "main": "server.js",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "start": "node server.js"
