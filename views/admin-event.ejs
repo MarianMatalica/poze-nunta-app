@@ -3,6 +3,7 @@
   const luni = ["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(event.data || "");
   const dataLunga = m ? `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}` : event.data;
+  const zi = (d) => { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return x ? `${Number(x[3])} ${luni[Number(x[2]) - 1]}` : d; };
   const link = `${baseUrl}/u/${event.slug}`;
   const ultim = r.ultimul ? new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(r.ultimul)) : null;
 %>
@@ -134,8 +135,10 @@
       <label class="bifa"><input type="checkbox" name="allowVideo" <%= event.allowVideo ? "checked" : "" %> /> Primește și video</label>
       <label class="c"><span>Mărime maximă video</span><input type="number" name="maxVideoMB" value="<%= event.maxVideoMB || 500 %>" min="50" step="50" /><small>MB pe un fișier</small></label>
       <label class="c"><span>Limită de spațiu</span><input type="number" name="quotaGB" value="<%= event.quotaGB || "" %>" min="1" step="1" placeholder="fără limită" /><small>GB pentru tot evenimentul</small></label>
-      <label class="c"><span>Server treaz de la</span><input type="datetime-local" name="activDe" value="<%= perioada.activDe %>" /><small>ora României</small></label>
-      <label class="c"><span>până la</span><input type="datetime-local" name="activPana" value="<%= perioada.activPana %>" /><small>În afara perioadei pagina merge, dar prima deschidere durează cam 50 de secunde.</small></label>
+      <div class="c perioada"><span>Server pornit tot timpul</span>
+        <p><%= zi(event.data) %> și <%= zi(perioada.ziuaUrmatoare) %>, toată ziua</p>
+        <small>Se ia din data nunții. În zilele astea pagina invitaților se deschide imediat; în rest merge, dar prima deschidere durează cam 50 de secunde.</small>
+      </div>
     </div>
     <div class="actiuni"><button class="buton" type="submit">Salvează</button></div>
   </form>

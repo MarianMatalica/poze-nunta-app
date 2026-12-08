@@ -300,11 +300,11 @@ async function rezumat(event) {
   };
 }
 
-// perioada implicita: din ziua nuntii la 12:00 pana a doua zi la 12:00
+// Serverul e treaz in ziua nuntii si a doua zi (de la 00:00 la 24:00, ora Romaniei).
 function perioadaImplicita(data) {
   const d = new Date(`${data}T12:00:00Z`);
-  const next = new Date(d.getTime() + 24 * 3600 * 1000).toISOString().slice(0, 10);
-  return { activDe: `${data}T12:00`, activPana: `${next}T12:00` };
+  const zi = (n) => new Date(d.getTime() + n * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return { activDe: `${zi(0)}T00:00`, activPana: `${zi(2)}T00:00`, ziuaUrmatoare: zi(1) };
 }
 
 function cheieNoua() {
@@ -323,7 +323,7 @@ app.get("/admin", async (req, res) => {
     const rezumate = await Promise.all(
       events.map((ev) => rezumat(ev).catch(() => null))
     );
-    res.render("admin", { events, rezumate, baseUrl: BASE_URL, perioadaImplicita });
+    res.render("admin", { events, rezumate, baseUrl: BASE_URL });
   } catch (err) {
     eroareAdmin(res, err, "citi evenimentele de pe Digi Storage");
   }
@@ -336,7 +336,6 @@ app.post("/admin/events", async (req, res) => {
       return res.status(400).send("Completeaza toate campurile.");
     }
     const ev = await digi.createEvent({ mireasa: mireasa.trim(), mire: mire.trim(), data, allowVideo: allowVideo === "on", quotaGB, maxVideoMB });
-    await digi.updateEvent(ev.slug, perioadaImplicita(data));
     res.redirect(`/admin/events/${ev.slug}`);
   } catch (err) {
     eroareAdmin(res, err, "crea evenimentul pe Digi Storage");
@@ -355,7 +354,7 @@ app.get("/admin/events/:slug", async (req, res) => {
       r,
       settings,
       baseUrl: BASE_URL,
-      perioada: event.activDe ? event : perioadaImplicita(event.data),
+      perioada: perioadaImplicita(event.data),
       salvat: req.query.salvat === "1",
     });
   } catch (err) {
@@ -371,8 +370,6 @@ app.post("/admin/events/:slug", async (req, res) => {
       maxVideoMB: Number(b.maxVideoMB) > 0 ? Number(b.maxVideoMB) : 500,
       quotaGB: Number(b.quotaGB) > 0 ? Number(b.quotaGB) : null,
       indemn: String(b.indemn || "").trim().slice(0, 400),
-      activDe: String(b.activDe || ""),
-      activPana: String(b.activPana || ""),
     };
     const ev = await digi.updateEvent(req.params.slug, patch);
     if (!ev) return res.status(404).send("Nu exista.");
@@ -687,6 +684,52 @@ app.get("/miri/:slug", async (req, res) => {
   } catch (err) {
     console.error("Pagina mirilor:", err);
     res.status(500).send("A apărut o eroare. Încearcă din nou în câteva minute.");
+  }
+});
+
+// =====================================================
+// SERVER TREAZ DOAR IN PERIOADA EVENIMENTELOR
+// Un workflow GitHub Actions citeste /api/perioade de cateva ori pe zi si,
+// cat timp un eveniment e in desfasurare, apeleaza /api/ping la 5 minute.
+// =====================================================
+// "2027-06-12T12:00" (ora Romaniei) -> secunde UTC
+function bucurestiLaUtc(local) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local || "");
+  if (!m) return null;
+  const ca = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  let t = ca;
+  for (let i = 0; i < 2; i++) {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        .formatToParts(new Date(t))
+        .map((x) => [x.type, x.value])
+    );
+    const vazut = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+    t += ca - vazut;
+  }
+  return Math.round(t / 1000);
+}
+
+app.get("/api/ping", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.send("ok");
+});
+
+app.get("/api/perioade", async (req, res) => {
+  try {
+    const acum = Math.floor(Date.now() / 1000);
+    const perioade = (await digi.loadEvents())
+      .map((ev) => {
+        const p = perioadaImplicita(ev.data);
+        return { de: bucurestiLaUtc(p.activDe), pana: bucurestiLaUtc(p.activPana) };
+      })
+      .filter((p) => p.de && p.pana && p.pana > acum && p.pana > p.de)
+      .sort((a, b) => a.de - b.de);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ actualizat: acum, perioade });
+  } catch (err) {
+    console.error("Eroare /api/perioade:", err);
+    res.status(500).json({ ok: false });
   }
 });
 

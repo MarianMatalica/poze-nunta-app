@@ -176,3 +176,4 @@ textarea { min-height: 84px; resize: vertical; }
 .coduri { display: grid; gap: 16px; }
 .cod-cap { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
 .cod textarea { width: 100%; font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 10px 12px; border: 1px solid var(--linie, #a9b59a); background: #fff; color: inherit; resize: vertical; }
+.perioada p { margin: 6px 0 4px; font-weight: 600; }
