@@ -4,7 +4,7 @@
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(event.data || "");
   const dataLunga = m ? `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}` : event.data;
   const zi = (d) => { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return x ? `${Number(x[3])} ${luni[Number(x[2]) - 1]}` : d; };
-  const link = `${baseUrl}/u/${event.slug}`;
+  const link = linkInvitati;
   const ultim = r.ultimul ? new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(r.ultimul)) : null;
 %>
 <p class="slab"><a href="/admin">Evenimente</a></p>
@@ -71,7 +71,6 @@
 </section>
 
 <%
-  const linkMiri = `${baseUrl}/miri/${event.slug}?k=${event.cheieMiri}`;
   const cod = (fel) => `<div data-pm-eveniment="${event.slug}" data-pm-cheie="${event.cheieMiri}" data-pm-arata="${fel}"></div>\n<script src="${baseUrl}/bloc.js" async></script>`;
   const blocuri = [["poze", "Pozele"], ["filmari", "Filmările"], ["mesaje", "Mesajele"]];
 %>

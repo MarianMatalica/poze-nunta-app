@@ -1,0 +1,97 @@
+<!-- Pagina de așteptare pentru poze.marianm.ro. Se pune într-un bloc HTML pe marianm.ro/poze (Wfolio).
+     Linkurile arată așa: https://marianm.ro/poze#u/slug  sau  https://marianm.ro/poze#miri/slug?k=cheie
+     Dacă serverul e treaz, pagina trimite mai departe imediat. Dacă doarme, arată un mesaj până pornește. -->
+<link rel="preconnect" href="https://poze.marianm.ro" />
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
+<div id="pm-asteptare" data-server="https://poze.marianm.ro">
+  <div class="pa-cutie">
+    <h1 id="pa-titlu">Se deschide pagina pentru poze</h1>
+    <p id="pa-text">Pagina pornește acum, durează cam un minut. Nu închide fereastra: te duce singură mai departe.</p>
+    <div class="pa-bara" aria-hidden="true"><div id="pa-umplut"></div></div>
+    <p class="pa-mic" id="pa-mic" aria-live="polite"></p>
+    <a class="pa-buton" id="pa-buton" href="#" hidden>Încearcă din nou</a>
+  </div>
+  <p class="pa-semn">Marian Mătălică, fotograf</p>
+</div>
+<style>
+  #pm-asteptare { position: fixed; inset: 0; z-index: 2147483000; background: #eef1ec; color: #1c2624;
+    font-family: "Hanken Grotesk", system-ui, -apple-system, sans-serif; font-size: 17px; line-height: 1.55;
+    display: flex; flex-direction: column; justify-content: center; padding: 32px 28px calc(28px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #pm-asteptare .pa-cutie, #pm-asteptare .pa-semn { opacity: 0; transition: opacity .5s; }
+  #pm-asteptare.vizibil .pa-cutie, #pm-asteptare.vizibil .pa-semn { opacity: 1; }
+  #pm-asteptare .pa-cutie { width: 100%; max-width: 440px; margin: auto; }
+  #pm-asteptare h1 { font-family: "Gloock", Georgia, serif; font-weight: 400; font-size: clamp(34px, 9vw, 46px); line-height: 1.05; letter-spacing: -.01em; margin: 0 0 18px; color: #1c2624; }
+  #pm-asteptare p { margin: 0; color: #1c2624; }
+  #pm-asteptare .pa-bara { height: 3px; background: #d5ddd0; margin: 32px 0 12px; overflow: hidden; }
+  #pm-asteptare #pa-umplut { height: 100%; width: 0; background: #6e1f24; transition: width .9s linear; }
+  #pm-asteptare .pa-mic { font-size: 14px; color: #4b5753; min-height: 1.5em; }
+  #pm-asteptare .pa-buton { display: inline-block; margin-top: 20px; padding: 13px 22px; background: #6e1f24; color: #f7f9f5; text-decoration: none; font-weight: 600; }
+  #pm-asteptare .pa-buton[hidden] { display: none; }
+  #pm-asteptare .pa-semn { max-width: 440px; width: 100%; margin: 0 auto; font-size: 14px; color: #4b5753; }
+  @media (prefers-reduced-motion: reduce) { #pm-asteptare #pa-umplut { transition: none; } }
+</style>
+<script>
+(function () {
+  var cutie = document.getElementById("pm-asteptare");
+  if (!cutie) return;
+  var SERVER = cutie.getAttribute("data-server");
+  var tinta = decodeURIComponent((location.hash || "").slice(1));
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Fundalul acoperă pagina Wfolio de la început; textul apare doar dacă trebuie așteptat.
+  function arata() { cutie.classList.add("vizibil"); }
+
+  if (!/^(u|miri)\/[a-z0-9-]{3,120}(\?k=[A-Za-z0-9_-]{6,40})?$/.test(tinta)) {
+    $("pa-titlu").textContent = "Linkul nu e complet";
+    $("pa-text").textContent = "Scanează din nou codul QR sau deschide linkul primit, întreg.";
+    document.querySelector("#pm-asteptare .pa-bara").hidden = true;
+    arata();
+    return;
+  }
+  var DEST = SERVER + "/" + tinta;
+  if (tinta.indexOf("miri/") === 0) {
+    $("pa-titlu").textContent = "Se deschide pagina voastră";
+    document.title = "Pozele de la invitați";
+  } else {
+    document.title = "Trimite pozele tale";
+  }
+
+  var start = Date.now();
+  var gata = false;
+  // Mesajul apare doar dacă serverul nu răspunde repede.
+  var cand = setTimeout(arata, 1200);
+  var ceas = setInterval(function () {
+    var s = (Date.now() - start) / 1000;
+    // se umple spre 95% în ~60 de secunde, apoi foarte încet
+    var p = s < 60 ? (s / 60) * 92 : 92 + Math.min(6, (s - 60) / 20);
+    $("pa-umplut").style.width = p.toFixed(1) + "%";
+    if (s > 100) {
+      $("pa-mic").textContent = "Durează mai mult decât de obicei. Mai așteaptă puțin sau încearcă din nou.";
+      $("pa-buton").hidden = false;
+    } else if (s > 8) {
+      $("pa-mic").textContent = "Mai durează puțin…";
+    }
+  }, 1000);
+
+  $("pa-buton").onclick = function (e) { e.preventDefault(); location.reload(); };
+
+  function mergi() {
+    if (gata) return;
+    gata = true;
+    clearTimeout(cand);
+    clearInterval(ceas);
+    $("pa-umplut").style.width = "100%";
+    location.replace(DEST);
+  }
+
+  function incearca() {
+    if (gata) return;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 75000);
+    fetch(SERVER + "/api/ping?t=" + Date.now(), { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { clearTimeout(t); if (r.ok) mergi(); else setTimeout(incearca, 3000); })
+      .catch(function () { clearTimeout(t); setTimeout(incearca, 3000); });
+  }
+  incearca();
+})();
+</script>

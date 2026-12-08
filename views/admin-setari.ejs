@@ -24,6 +24,15 @@
     </div>
   </section>
 
+  <section class="bloc">
+    <h2>Pagina de așteptare</h2>
+    <div class="campuri">
+      <label class="c lat"><span>Adresa paginii</span><input type="text" name="asteptare" value="<%= s.asteptare %>" maxlength="120" placeholder="goală: linkurile duc direct la server" />
+        <small>Linkul invitaților, codul QR și linkul mirilor trec prin pagina asta. Dacă serverul doarme, ea arată un mesaj cât timp pornește; dacă e treaz, trimite mai departe imediat. Lasă gol ca linkurile să ducă direct la server. Codurile QR descărcate înainte de o schimbare aici trebuie descărcate din nou.</small>
+      </label>
+    </div>
+  </section>
+
   <div class="actiuni"><button class="buton" type="submit">Salvează setările</button></div>
 </form>
 </main>

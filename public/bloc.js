@@ -230,10 +230,15 @@
       loc.setAttribute("data-pm-pornit", "1");
       loc.classList.add("pm-bloc");
       var fel = FEL[(loc.getAttribute("data-pm-arata") || "poze").toLowerCase()] || poze;
+      var asteapta = el("p", "pm-gol", "Se încarcă…");
+      loc.appendChild(asteapta);
+      // daca serverul doarme, prima incarcare dureaza cam un minut
+      var lung = setTimeout(function () { asteapta.textContent = "Se încarcă, durează cam un minut…"; }, 5000);
       date(loc.getAttribute("data-pm-eveniment"), loc.getAttribute("data-pm-cheie") || "")
-        .then(function (d) { fel(loc, d); })
+        .then(function (d) { clearTimeout(lung); asteapta.remove(); fel(loc, d); })
         .catch(function () {
-          loc.appendChild(el("p", "pm-gol", "Nu s-au putut încărca. Reîncarcă pagina peste un minut."));
+          clearTimeout(lung);
+          asteapta.textContent = "Nu s-au putut încărca. Reîncarcă pagina peste un minut.";
         });
     });
   }

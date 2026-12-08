@@ -307,6 +307,13 @@ function perioadaImplicita(data) {
   return { activDe: `${zi(0)}T00:00`, activPana: `${zi(2)}T00:00`, ziuaUrmatoare: zi(1) };
 }
 
+// Linkurile date invitatilor si mirilor trec prin pagina de asteptare (daca e setata),
+// care arata un mesaj cat timp porneste serverul.
+function linkPublic(settings, cale) {
+  const a = String(settings.asteptare || "").trim();
+  return a ? `${a.replace(/#.*$/, "")}#${cale}` : `${BASE_URL}/${cale}`;
+}
+
 function cheieNoua() {
   return crypto.randomBytes(9).toString("base64url");
 }
@@ -354,6 +361,8 @@ app.get("/admin/events/:slug", async (req, res) => {
       r,
       settings,
       baseUrl: BASE_URL,
+      linkInvitati: linkPublic(settings, `u/${event.slug}`),
+      linkMiri: linkPublic(settings, `miri/${event.slug}?k=${event.cheieMiri}`),
       perioada: perioadaImplicita(event.data),
       salvat: req.query.salvat === "1",
     });
@@ -423,7 +432,7 @@ app.get("/admin/events/:slug/qr.png", async (req, res) => {
   try {
     const event = await digi.getEvent(req.params.slug);
     if (!event) return res.status(404).send("Nu exista.");
-    const url = `${BASE_URL}/u/${event.slug}`;
+    const url = linkPublic(await getSettings(), `u/${event.slug}`);
     const buffer = await QRCode.toBuffer(url, { width: 1200, margin: 2, color: { dark: "#1c2624", light: "#ffffff" } });
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Content-Disposition", `attachment; filename="cod-${event.slug}.png"`);
@@ -711,6 +720,7 @@ function bucurestiLaUtc(local) {
 }
 
 app.get("/api/ping", (req, res) => {
+  cors(res);
   res.setHeader("Cache-Control", "no-store");
   res.send("ok");
 });
