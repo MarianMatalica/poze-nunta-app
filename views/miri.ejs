@@ -1,0 +1,107 @@
+<%
+  const luni = ["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
+  let dataFrumoasa = event.data;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(event.data || "");
+  if (m) dataFrumoasa = `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}`;
+  const cate = (n, unu, multe) => n === 1 ? `o ${unu}` : `${n}${n % 100 >= 20 || (n % 100 === 0 && n) ? " de" : ""} ${multe}`;
+  const invitati = new Set([...g.foto, ...g.video].map((x) => x.de).filter((d) => d !== "Fără nume")).size;
+  const k = event.cheieMiri;
+%><!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title><%= event.mireasa %> &amp; <%= event.mire %> — de la invitați</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#eef1ec" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root { --fond:#eef1ec; --panou:#e1e7de; --text:#1c2624; --slab:#4b5753; --linie:#a9b59a; --visiniu:#6e1f24; --serif:"Gloock",Georgia,serif; --sans:"Hanken Grotesk",system-ui,-apple-system,sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fond); color:var(--text); font-family:var(--sans); font-size:17px; line-height:1.55; -webkit-text-size-adjust:100%; }
+  a { color: var(--visiniu); }
+  :focus-visible { outline:2px solid var(--visiniu); outline-offset:3px; }
+  .lat { max-width:1180px; margin:0 auto; padding:0 24px; }
+  .cap { display:grid; gap:32px; align-items:end; padding:48px 0 40px; border-bottom:1px solid var(--linie); }
+  .cap.cu-coperta { grid-template-columns: minmax(0,1fr); }
+  @media (min-width:860px) { .cap.cu-coperta { grid-template-columns: 5fr 7fr; gap:56px; padding-top:64px; } }
+  .cap figure { margin:0; aspect-ratio:4/5; overflow:hidden; background:var(--panou); }
+  .cap figure img { width:100%; height:100%; object-fit:cover; display:block; }
+  h1 { font-family:var(--serif); font-weight:400; font-size:clamp(52px, 11vw, 128px); line-height:.92; letter-spacing:-.02em; margin:0; }
+  h1 span { display:block; }
+  h1 .si { padding-left:.55em; }
+  .data { margin:20px 0 0; color:var(--slab); }
+  .intro { max-width:34em; margin:14px 0 0; font-size:19px; }
+  nav.sari { position:sticky; top:0; z-index:5; background:rgba(238,241,236,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--linie); }
+  nav.sari .lat { display:flex; gap:28px; overflow-x:auto; padding-top:14px; padding-bottom:14px; }
+  nav.sari a { color:var(--text); text-decoration:none; white-space:nowrap; }
+  nav.sari a span { color:var(--slab); margin-left:6px; }
+  nav.sari a:hover { color:var(--visiniu); }
+  section { padding:56px 0 8px; scroll-margin-top:60px; }
+  section h2 { font-family:var(--serif); font-weight:400; font-size:clamp(32px,5vw,48px); line-height:1.05; margin:0 0 8px; }
+  section .sub { color:var(--slab); margin:0 0 28px; }
+  .pm-bloc { --pm-card:#e1e7de; --pm-linie:#a9b59a; }
+  .pm-mesaj blockquote { font-family:var(--serif); font-size:21px; line-height:1.4; }
+  .pm-mai { border-color:var(--visiniu)!important; color:var(--visiniu)!important; }
+  .pm-descarca { color:var(--visiniu)!important; }
+  footer { margin-top:72px; padding:40px 0 56px; border-top:1px solid var(--linie); color:var(--slab); font-size:15px; }
+  footer strong { color:var(--text); font-weight:600; }
+</style>
+</head>
+<body>
+<header class="lat">
+  <div class="cap<%= event.coperta ? ' cu-coperta' : '' %>">
+    <% if (event.coperta) { %>
+      <figure><img src="/c/<%= event.slug %>?v=<%= encodeURIComponent(event.coperta) %>" alt="" /></figure>
+    <% } %>
+    <div>
+      <h1><span><%= event.mireasa %></span><span class="si">&amp; <%= event.mire %></span></h1>
+      <p class="data"><%= dataFrumoasa %></p>
+      <p class="intro">
+        <% if (invitati) { %>Aici e tot ce v-au trimis invitații de la nuntă: <%= cate(g.foto.length, "poză", "poze") %><% if (g.video.length) { %>, <%= cate(g.video.length, "filmare", "filmări") %><% } %> și <%= cate(g.mesaje.length, "mesaj", "mesaje") %>, de la <%= cate(invitati, "invitat", "invitați") %>.
+        <% } else { %>Aici apar pozele, filmările și mesajele pe care vi le trimit invitații. Încă n-a venit nimic.<% } %>
+      </p>
+    </div>
+  </div>
+</header>
+
+<nav class="sari" aria-label="Secțiuni">
+  <div class="lat">
+    <a href="#poze">Poze<span><%= g.foto.length %></span></a>
+    <% if (event.allowVideo || g.video.length) { %><a href="#filmari">Filmări<span><%= g.video.length %></span></a><% } %>
+    <a href="#mesaje">Mesaje<span><%= g.mesaje.length %></span></a>
+  </div>
+</nav>
+
+<main class="lat">
+  <section id="poze">
+    <h2>Pozele invitaților</h2>
+    <p class="sub">Apasă pe o poză ca s-o vezi mare și s-o descarci.</p>
+    <div data-pm-eveniment="<%= event.slug %>" data-pm-cheie="<%= k %>" data-pm-arata="poze"></div>
+  </section>
+
+  <% if (event.allowVideo || g.video.length) { %>
+  <section id="filmari">
+    <h2>Filmări</h2>
+    <p class="sub">Din telefoanele invitaților, în ordinea în care au venit.</p>
+    <div data-pm-eveniment="<%= event.slug %>" data-pm-cheie="<%= k %>" data-pm-arata="filmari"></div>
+  </section>
+  <% } %>
+
+  <section id="mesaje">
+    <h2>Mesaje pentru voi</h2>
+    <p class="sub">Ce v-au scris invitații în timpul nunții.</p>
+    <div data-pm-eveniment="<%= event.slug %>" data-pm-cheie="<%= k %>" data-pm-arata="mesaje"></div>
+  </section>
+</main>
+
+<footer class="lat">
+  <p>Pozele mele de la nunta voastră vin separat. <strong><%= settings.fotograf %></strong>, <a href="<%= settings.site %>" target="_blank" rel="noopener"><%= settings.site.replace(/^https?:\/\//, "") %></a>, <a href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">@<%= settings.instagram %></a></p>
+</footer>
+
+<script src="/bloc.js" async></script>
+</body>
+</html>

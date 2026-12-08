@@ -169,3 +169,10 @@ textarea { min-height: 84px; resize: vertical; }
 .coperta .gol { width: 160px; height: 200px; display: grid; place-items: center; text-align: center; padding: 12px; background: var(--panou); color: var(--text-slab); font-size: 14px; border-radius: 3px; }
 
 .gol-mare { padding: 28px; text-align: center; color: var(--text-slab); }
+
+/* Pagina mirilor: coduri pentru Wfolio */
+#miri form { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 8px; }
+#miri h3 { margin-top: 28px; }
+.coduri { display: grid; gap: 16px; }
+.cod-cap { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+.cod textarea { width: 100%; font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 10px 12px; border: 1px solid var(--linie, #a9b59a); background: #fff; color: inherit; resize: vertical; }

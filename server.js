@@ -307,6 +307,10 @@ function perioadaImplicita(data) {
   return { activDe: `${data}T12:00`, activPana: `${next}T12:00` };
 }
 
+function cheieNoua() {
+  return crypto.randomBytes(9).toString("base64url");
+}
+
 function eroareAdmin(res, err, ce) {
   console.error(`Eroare admin (${ce}):`, err);
   res.status(500).send(`Nu am putut ${ce}. Detaliu: ${err.message}`);
@@ -341,8 +345,9 @@ app.post("/admin/events", async (req, res) => {
 
 app.get("/admin/events/:slug", async (req, res) => {
   try {
-    const event = await digi.getEvent(req.params.slug);
+    let event = await digi.getEvent(req.params.slug);
     if (!event) return res.status(404).send("Nu exista.");
+    if (!event.cheieMiri) event = await digi.updateEvent(event.slug, { cheieMiri: cheieNoua() });
     const r = await rezumat(event);
     const settings = await getSettings();
     res.render("admin-event", {
@@ -406,6 +411,17 @@ app.post("/admin/events/:slug/coperta", copertaUpload.single("coperta"), async (
   }
 });
 
+app.post("/admin/events/:slug/cheie", async (req, res) => {
+  try {
+    const ev = await digi.updateEvent(req.params.slug, { cheieMiri: cheieNoua() });
+    if (!ev) return res.status(404).send("Nu exista.");
+    galerieCache.delete(ev.slug);
+    res.redirect(`/admin/events/${ev.slug}?salvat=1#miri`);
+  } catch (err) {
+    eroareAdmin(res, err, "schimba linkul mirilor");
+  }
+});
+
 app.get("/admin/events/:slug/qr.png", async (req, res) => {
   try {
     const event = await digi.getEvent(req.params.slug);
@@ -459,6 +475,218 @@ app.get("/c/:slug", async (req, res) => {
   } catch (err) {
     console.error("Coperta:", err.message);
     res.status(404).end();
+  }
+});
+
+// =====================================================
+// PAGINA MIRILOR (link privat cu cheie) + datele pentru blocurile din Wfolio
+// =====================================================
+const sharp = require("sharp");
+sharp.cache(false);
+sharp.concurrency(1);
+
+function cheieBuna(event, k) {
+  if (!event || !event.cheieMiri || typeof k !== "string" || k.length !== event.cheieMiri.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(k), Buffer.from(event.cheieMiri));
+}
+function numeBun(n) {
+  return typeof n === "string" && n.length > 0 && n.length < 200 && !/[\/\\]/.test(n) && !n.startsWith(".");
+}
+function cors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+}
+
+// Tot ce s-a primit la un eveniment, tinut un minut in memorie.
+const galerieCache = new Map();
+async function galerie(event) {
+  const hit = galerieCache.get(event.slug);
+  if (hit && hit.until > Date.now()) return hit.value;
+  const c = await digi.eventContents(event);
+  const mesaje = await digi.readMessages(event);
+  const dupaTimp = (a, b) => (a.modified || 0) - (b.modified || 0);
+  const element = (f) => ({ n: f.name, de: numeFrumos(invitatDin(f.name)), t: f.modified || 0 });
+  const value = {
+    foto: c.foto.slice().sort(dupaTimp).map(element),
+    video: c.video.slice().sort(dupaTimp).map(element),
+    mesaje: mesaje.map((m) => ({ nume: m.nume || "", text: m.text || "", data: m.data || "" })),
+  };
+  galerieCache.set(event.slug, { value, until: Date.now() + 60 * 1000 });
+  return value;
+}
+
+async function evenimentCuCheie(req, res) {
+  const event = await digi.getEvent(req.params.slug);
+  if (!cheieBuna(event, req.query.k)) {
+    res.status(404).send("Linkul nu este bun sau a fost schimbat.");
+    return null;
+  }
+  return event;
+}
+
+app.get("/api/miri/:slug", async (req, res) => {
+  cors(res);
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!cheieBuna(event, req.query.k)) return res.status(404).json({ ok: false });
+    const g = await galerie(event);
+    const k = encodeURIComponent(event.cheieMiri);
+    const baza = `${BASE_URL}/m/${event.slug}`;
+    const f = (tip, n, extra = "") => `${baza}/${tip}/${encodeURIComponent(n)}?k=${k}${extra}`;
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      ok: true,
+      mireasa: event.mireasa,
+      mire: event.mire,
+      data: event.data,
+      foto: g.foto.map((x) => ({ mini: f("foto", x.n, "&mini=1"), mare: f("foto", x.n), de: x.de, t: x.t })),
+      video: g.video.map((x) => ({ src: f("video", x.n), de: x.de, t: x.t })),
+      mesaje: g.mesaje,
+      mesajeTxt: `${baza}/mesaje.txt?k=${k}`,
+    });
+  } catch (err) {
+    console.error("Eroare /api/miri:", err);
+    res.status(500).json({ ok: false });
+  }
+});
+
+// Miniaturi: facute o singura data (cate doua deodata), pastrate in folderul
+// Miniaturi de pe Digi si tinute in memorie (pana la ~60 MB).
+const miniCache = new Map();
+let miniBytes = 0;
+const inLucru = new Map();
+const coada = [];
+let lucreaza = 0;
+function inCoada(fn) {
+  return new Promise((resolve, reject) => {
+    coada.push({ fn, resolve, reject });
+    urmatorul();
+  });
+}
+function urmatorul() {
+  while (lucreaza < 2 && coada.length) {
+    const j = coada.shift();
+    lucreaza++;
+    j.fn().then(j.resolve, j.reject).finally(() => {
+      lucreaza--;
+      urmatorul();
+    });
+  }
+}
+function pastreazaMini(key, buf) {
+  miniCache.set(key, buf);
+  miniBytes += buf.length;
+  for (const [k, b] of miniCache) {
+    if (miniBytes <= 60 * 1024 * 1024) break;
+    miniCache.delete(k);
+    miniBytes -= b.length;
+  }
+}
+async function miniatura(event, name) {
+  const key = `${event.slug}/${name}`;
+  const hit = miniCache.get(key);
+  if (hit) {
+    miniCache.delete(key);
+    miniCache.set(key, hit);
+    return hit;
+  }
+  if (inLucru.has(key)) return inLucru.get(key);
+  const p = (async () => {
+    const f = digi.eventFolders(event);
+    const numeMini = name.replace(/\.[^.]+$/, "") + ".jpg";
+    let buf;
+    if (await digi.fileExists(f.miniaturi, numeMini)) {
+      buf = await digi.getBuffer(`${f.miniaturi}/${numeMini}`);
+    } else {
+      buf = await inCoada(async () => {
+        const orig = await digi.getBuffer(`${f.foto}/${name}`);
+        const out = await sharp(orig, { failOn: "none", limitInputPixels: 120e6 })
+          .rotate()
+          .resize(720, 720, { fit: "inside", withoutEnlargement: true })
+          .jpeg({ quality: 78, mozjpeg: true })
+          .toBuffer();
+        digi.saveFile(f.miniaturi, numeMini, out).catch((e) => console.error("Miniatura pe Digi:", e.message));
+        return out;
+      });
+    }
+    pastreazaMini(key, buf);
+    return buf;
+  })().finally(() => inLucru.delete(key));
+  inLucru.set(key, p);
+  return p;
+}
+
+app.get("/m/:slug/foto/:name", async (req, res) => {
+  cors(res);
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    const name = req.params.name;
+    if (!cheieBuna(event, req.query.k) || !numeBun(name)) return res.status(404).end();
+    if (req.query.mini) {
+      try {
+        const buf = await miniatura(event, name);
+        res.setHeader("Content-Type", "image/jpeg");
+        res.setHeader("Cache-Control", "private, max-age=604800");
+        return res.send(buf);
+      } catch (e) {
+        console.error("Miniatura:", name, e.message);
+        // daca nu se poate micsora (ex. HEIC), trimitem originalul
+      }
+    }
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(302, await digi.fileLink(`${digi.eventFolders(event).foto}/${name}`));
+  } catch (err) {
+    console.error("Poza miri:", err.message);
+    res.status(404).end();
+  }
+});
+
+app.get("/m/:slug/video/:name", async (req, res) => {
+  cors(res);
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    const name = req.params.name;
+    if (!cheieBuna(event, req.query.k) || !numeBun(name)) return res.status(404).end();
+    res.setHeader("Cache-Control", "no-store");
+    res.redirect(302, await digi.fileLink(`${digi.eventFolders(event).video}/${name}`));
+  } catch (err) {
+    console.error("Video miri:", err.message);
+    res.status(404).end();
+  }
+});
+
+app.get("/m/:slug/mesaje.txt", async (req, res) => {
+  try {
+    const event = await evenimentCuCheie(req, res);
+    if (!event) return;
+    const g = await galerie(event);
+    const ora = (d) => {
+      const t = Date.parse(d);
+      return isNaN(t) ? "" : new Intl.DateTimeFormat("ro-RO", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(t));
+    };
+    const text = [
+      `Mesaje pentru ${event.mireasa} și ${event.mire}`,
+      "",
+      ...g.mesaje.map((m) => `${m.text}\n${m.nume || "Fără nume"}${ora(m.data) ? `, ora ${ora(m.data)}` : ""}\n`),
+    ].join("\n");
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="mesaje-${event.slug}.txt"`);
+    res.send("﻿" + text);
+  } catch (err) {
+    console.error("Mesaje txt:", err);
+    res.status(500).send("Nu am putut pregăti mesajele.");
+  }
+});
+
+app.get("/miri/:slug", async (req, res) => {
+  try {
+    const event = await evenimentCuCheie(req, res);
+    if (!event) return;
+    const g = await galerie(event);
+    const settings = await getSettings();
+    res.render("miri", { event, settings, g, baseUrl: BASE_URL });
+  } catch (err) {
+    console.error("Pagina mirilor:", err);
+    res.status(500).send("A apărut o eroare. Încearcă din nou în câteva minute.");
   }
 });
 

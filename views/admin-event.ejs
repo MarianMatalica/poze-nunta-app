@@ -69,6 +69,38 @@
   </div>
 </section>
 
+<%
+  const linkMiri = `${baseUrl}/miri/${event.slug}?k=${event.cheieMiri}`;
+  const cod = (fel) => `<div data-pm-eveniment="${event.slug}" data-pm-cheie="${event.cheieMiri}" data-pm-arata="${fel}"></div>\n<script src="${baseUrl}/bloc.js" async></script>`;
+  const blocuri = [["poze", "Pozele"], ["filmari", "Filmările"], ["mesaje", "Mesajele"]];
+%>
+<section class="bloc" id="miri">
+  <h2>Pagina mirilor</h2>
+  <p class="slab">Un link privat pentru miri, cu toate pozele, filmările și mesajele de la invitați. Nu apare în Google.</p>
+  <div class="link-row">
+    <code id="link-miri"><%= linkMiri %></code>
+    <button class="buton contur mic" type="button" onclick="navigator.clipboard.writeText(document.getElementById('link-miri').textContent).then(()=>{this.textContent='Copiat'})">Copiază</button>
+    <a class="buton contur mic" href="<%= linkMiri %>" target="_blank" rel="noopener">Deschide</a>
+  </div>
+  <form method="POST" action="/admin/events/<%= event.slug %>/cheie" onsubmit="return confirm('Linkul vechi și codurile puse deja în Wfolio nu vor mai merge. Schimb linkul?')">
+    <button class="buton contur mic" type="submit">Fă un link nou</button>
+    <small class="slab">dacă linkul a ajuns unde nu trebuie</small>
+  </form>
+
+  <h3 class="slab">Pentru o pagină în Wfolio</h3>
+  <p class="slab">În Wfolio adaugi un bloc HTML și lipești codul. Fiecare cod arată un singur lucru, așa că le poți pune unde vrei în pagină, cu titlurile și textele tale între ele.</p>
+  <div class="coduri">
+    <% blocuri.forEach(([fel, nume], i) => { %>
+      <div class="cod">
+        <div class="cod-cap"><strong><%= nume %></strong>
+          <button class="buton contur mic" type="button" onclick="navigator.clipboard.writeText(document.getElementById('cod-<%= i %>').value).then(()=>{this.textContent='Copiat'})">Copiază codul</button>
+        </div>
+        <textarea id="cod-<%= i %>" readonly rows="3" onclick="this.select()"><%= cod(fel) %></textarea>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
 <section class="bloc">
   <h2>Pagina invitaților</h2>
   <div class="coperta">
