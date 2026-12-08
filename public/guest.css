@@ -40,6 +40,26 @@ a { color: var(--visiniu); }
   padding: 0 24px;
 }
 
+/* ---------- Poza de coperta ---------- */
+.coperta {
+  margin: 0 -24px;
+}
+
+.coperta img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 72vh;
+  object-fit: cover;
+}
+
+@media (min-width: 608px) {
+  .coperta { margin: 24px 0 0; }
+  .coperta img { border-radius: 3px; }
+}
+
+.cuplu.cu-coperta { padding-top: 32px; }
+
 /* ---------- Numele mirilor ---------- */
 .cuplu {
   padding: 56px 0 8px;

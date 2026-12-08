@@ -1,47 +1,51 @@
-<!DOCTYPE html>
-<html lang="ro">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Admin — Poze Nunta</title>
-<link rel="stylesheet" href="/style.css" />
-</head>
-<body class="admin">
-  <main class="admin-wrap">
-    <h1>Evenimente</h1>
+<%- include("_antet", { titlu: "Evenimente", sectiune: "evenimente" }) %>
+<%
+  const luni = ["ian.","feb.","mar.","apr.","mai","iun.","iul.","aug.","sept.","oct.","nov.","dec."];
+  const dataScurta = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}` : d; };
+%>
+<h1>Evenimente</h1>
 
-    <form class="new-event" method="POST" action="/admin/events">
-      <input type="text" name="mireasa" placeholder="Nume mireasă" required />
-      <input type="text" name="mire" placeholder="Nume mire" required />
-      <input type="date" name="data" required />
-      <label><input type="checkbox" name="allowVideo" /> Permite video</label>
-      <label>Video max. <input type="number" name="maxVideoMB" value="500" min="50" step="50" style="width:6em" /> MB</label>
-      <label>Limită spațiu <input type="number" name="quotaGB" min="1" step="1" placeholder="fără" style="width:5em" /> GB</label>
-      <button type="submit">Creează eveniment</button>
-    </form>
+<section class="bloc">
+  <h2>Eveniment nou</h2>
+  <form method="POST" action="/admin/events">
+    <div class="campuri">
+      <label class="c"><span>Mireasa</span><input type="text" name="mireasa" required /></label>
+      <label class="c"><span>Mirele</span><input type="text" name="mire" required /></label>
+      <label class="c"><span>Data nunții</span><input type="date" name="data" required /></label>
+      <label class="bifa"><input type="checkbox" name="allowVideo" checked /> Primește și video</label>
+      <label class="c"><span>Mărime maximă video</span><input type="number" name="maxVideoMB" value="500" min="50" step="50" /><small>MB pe un fișier</small></label>
+      <label class="c"><span>Limită de spațiu</span><input type="number" name="quotaGB" min="1" step="1" placeholder="fără limită" /><small>GB pentru tot evenimentul</small></label>
+    </div>
+    <div class="actiuni"><button class="buton" type="submit">Creează evenimentul</button></div>
+  </form>
+</section>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Cuplu</th>
-          <th>Data</th>
-          <th>Video</th>
-          <th>Link invitați</th>
-          <th>Cod QR</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% events.forEach(ev => { %>
-        <tr>
-          <td><%= ev.mireasa %> &amp; <%= ev.mire %></td>
-          <td><%= ev.data %></td>
-          <td><%= ev.allowVideo ? `da, max. ${ev.maxVideoMB} MB` : "nu" %><%= ev.quotaGB ? `, limită ${ev.quotaGB} GB` : "" %></td>
-          <td><a href="<%= baseUrl %>/u/<%= ev.slug %>" target="_blank"><%= baseUrl %>/u/<%= ev.slug %></a></td>
-          <td><a href="/admin/events/<%= ev.slug %>/qr.png">Descarcă QR</a></td>
-        </tr>
-        <% }) %>
-      </tbody>
-    </table>
-  </main>
+<section class="bloc">
+  <h2>Toate evenimentele</h2>
+  <% if (!events.length) { %>
+    <p class="gol-mare">Încă nu ai niciun eveniment. Creează primul mai sus.</p>
+  <% } else { %>
+  <table class="evenimente">
+    <thead><tr><th>Mirii</th><th>Data</th><th>Poze</th><th>Video</th><th>Mesaje</th><th>Spațiu</th></tr></thead>
+    <tbody>
+    <% events.forEach((ev, i) => { const r = rezumate[i]; %>
+      <tr>
+        <td class="cuplu"><a href="/admin/events/<%= ev.slug %>"><%= ev.mireasa %> &amp; <%= ev.mire %></a></td>
+        <td class="nr"><%= dataScurta(ev.data) %></td>
+        <% if (r) { %>
+          <td class="nr"><%= r.foto %></td>
+          <td class="nr"><%= ev.allowVideo || r.video ? r.video : "—" %></td>
+          <td class="nr"><%= r.mesaje %></td>
+          <td class="nr"><%= r.marime %><% if (ev.quotaGB) { %> <span class="slab">din <%= ev.quotaGB %> GB</span><% } %></td>
+        <% } else { %>
+          <td colspan="4" class="slab">nu am putut citi folderele</td>
+        <% } %>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } %>
+</section>
+</main>
 </body>
 </html>

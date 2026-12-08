@@ -21,10 +21,13 @@
 <body>
 <main class="pagina">
 
-  <header class="cuplu">
+  <% if (event.coperta) { %>
+  <figure class="coperta"><img src="/c/<%= event.slug %>?v=<%= encodeURIComponent(event.coperta) %>" alt="<%= miri %>" /></figure>
+  <% } %>
+  <header class="cuplu<%= event.coperta ? ' cu-coperta' : '' %>">
     <h1><span><%= event.mireasa %></span><span class="si">&amp; <%= event.mire %></span></h1>
     <p class="data"><%= dataFrumoasa %></p>
-    <p class="indemn">Ai prins un moment frumos? Trimite-l aici. <%= cuVideo ? "Pozele și filmările" : "Pozele" %> ajung direct la <%= miri %>.</p>
+    <p class="indemn"><%= event.indemn || settings.indemn %> <%= cuVideo ? "Pozele și filmările" : "Pozele" %> ajung direct la <%= miri %>.</p>
   </header>
 
   <form class="trimite" id="form-poze" novalidate>
@@ -41,7 +44,7 @@
 
     <label class="acord">
       <input type="checkbox" id="acord" />
-      <span>Sunt de acord ca <%= settings.fotograf %> să poată folosi ce trimit.</span>
+      <span><%= settings.acord %></span>
     </label>
 
     <button type="submit" class="buton" id="buton-trimite">Trimite</button>

@@ -1,0 +1,142 @@
+<%- include("_antet", { titlu: `${event.mireasa} & ${event.mire}`, sectiune: "evenimente" }) %>
+<%
+  const luni = ["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(event.data || "");
+  const dataLunga = m ? `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}` : event.data;
+  const link = `${baseUrl}/u/${event.slug}`;
+  const ultim = r.ultimul ? new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(r.ultimul)) : null;
+%>
+<p class="slab"><a href="/admin">Evenimente</a></p>
+<h1><%= event.mireasa %> &amp; <%= event.mire %></h1>
+<p class="sub"><%= dataLunga %></p>
+
+<% if (salvat) { %><p class="salvat">Am salvat modificările.</p><% } %>
+
+<section class="bloc">
+  <h2>Ce s-a primit</h2>
+  <div class="cifre">
+    <div><strong><%= r.foto %></strong><span>poze, <%= r.fotoMarime %></span></div>
+    <div><strong><%= r.video %></strong><span>filmări, <%= r.videoMarime %></span></div>
+    <div><strong><%= r.mesaje %></strong><span>mesaje pentru miri</span></div>
+    <div><strong><%= r.invitati.length %></strong><span>invitați au trimis</span></div>
+  </div>
+  <div class="spatiu">
+    <% if (event.quotaGB) { %>
+      <div><strong><%= r.marime %></strong> folosiți din <%= event.quotaGB %> GB (<%= r.procent %>%)</div>
+      <div class="bara"><div style="width: <%= r.procent %>%"></div></div>
+    <% } else { %>
+      <div><strong><%= r.marime %></strong> folosiți, fără limită de spațiu</div>
+    <% } %>
+    <% if (ultim) { %><p class="slab">Ultimul fișier a venit pe <%= ultim %>.</p><% } %>
+  </div>
+
+  <% if (r.invitati.length) { %>
+  <div class="doua">
+    <div>
+      <h3 class="slab">Cine a trimis</h3>
+      <table class="tabel">
+        <thead><tr><th>Invitat</th><th>Poze</th><th>Video</th><th>Mesaje</th></tr></thead>
+        <tbody>
+        <% r.invitati.forEach((g) => { %>
+          <tr><td><%= g.nume %></td><td><%= g.foto %></td><td><%= g.video %></td><td><%= g.mesaje %></td></tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3 class="slab">Pe ore</h3>
+      <% if (r.ore.length) { %>
+      <ul class="ore">
+        <% r.ore.forEach(([ora, n]) => { %>
+          <li><span><%= ora %>:00</span><span class="b" style="width: <%= Math.max(4, Math.round(n / r.maxOra * 100)) %>%"></span><span class="n"><%= n %></span></li>
+        <% }) %>
+      </ul>
+      <% } else { %><p class="slab">Încă nu au venit poze.</p><% } %>
+    </div>
+  </div>
+  <% } else { %>
+    <p class="gol-mare">Încă nu a trimis nimeni nimic. Deschide linkul de mai jos și fă o probă.</p>
+  <% } %>
+</section>
+
+<section class="bloc">
+  <h2>Linkul pentru invitați</h2>
+  <div class="link-row">
+    <code id="link"><%= link %></code>
+    <button class="buton contur mic" type="button" onclick="navigator.clipboard.writeText(document.getElementById('link').textContent).then(()=>{this.textContent='Copiat'})">Copiază</button>
+    <a class="buton contur mic" href="<%= link %>" target="_blank" rel="noopener">Deschide</a>
+    <a class="buton mic" href="/admin/events/<%= event.slug %>/qr.png">Descarcă codul QR</a>
+  </div>
+</section>
+
+<section class="bloc">
+  <h2>Pagina invitaților</h2>
+  <div class="coperta">
+    <% if (event.coperta) { %>
+      <img src="/c/<%= event.slug %>?v=<%= encodeURIComponent(event.coperta) %>" alt="Poza de copertă" />
+    <% } else { %>
+      <div class="gol">Fără poză de copertă. Pagina arată doar numele mirilor.</div>
+    <% } %>
+    <form id="form-coperta" method="POST" action="/admin/events/<%= event.slug %>/coperta" enctype="multipart/form-data">
+      <label class="c"><span>Poza de copertă</span>
+        <input type="file" id="coperta-in" accept="image/*" />
+        <small>O poză verticală arată cel mai bine. O micșorez automat înainte să o trimit.</small>
+      </label>
+      <div class="actiuni">
+        <button class="buton mic" type="submit" id="coperta-btn">Pune poza</button>
+        <% if (event.coperta) { %><button class="buton contur mic" type="submit" name="sterge" value="1" formnovalidate>Scoate poza</button><% } %>
+      </div>
+      <p class="slab" id="coperta-stare"></p>
+    </form>
+  </div>
+</section>
+
+<section class="bloc">
+  <h2>Setările evenimentului</h2>
+  <form method="POST" action="/admin/events/<%= event.slug %>">
+    <div class="campuri">
+      <label class="c lat"><span>Textul de sub nume</span>
+        <textarea name="indemn" maxlength="400" placeholder="<%= settings.indemn %>"><%= event.indemn || "" %></textarea>
+        <small>Lasă gol ca să folosești textul din Setări. După el apare singur: „Pozele ajung direct la <%= event.mireasa %> și <%= event.mire %>.”</small>
+      </label>
+      <label class="bifa"><input type="checkbox" name="allowVideo" <%= event.allowVideo ? "checked" : "" %> /> Primește și video</label>
+      <label class="c"><span>Mărime maximă video</span><input type="number" name="maxVideoMB" value="<%= event.maxVideoMB || 500 %>" min="50" step="50" /><small>MB pe un fișier</small></label>
+      <label class="c"><span>Limită de spațiu</span><input type="number" name="quotaGB" value="<%= event.quotaGB || "" %>" min="1" step="1" placeholder="fără limită" /><small>GB pentru tot evenimentul</small></label>
+      <label class="c"><span>Server treaz de la</span><input type="datetime-local" name="activDe" value="<%= perioada.activDe %>" /><small>ora României</small></label>
+      <label class="c"><span>până la</span><input type="datetime-local" name="activPana" value="<%= perioada.activPana %>" /><small>În afara perioadei pagina merge, dar prima deschidere durează cam 50 de secunde.</small></label>
+    </div>
+    <div class="actiuni"><button class="buton" type="submit">Salvează</button></div>
+  </form>
+</section>
+
+<script>
+// micsoreaza poza de coperta la max. 1600 px inainte de trimitere
+document.getElementById("form-coperta").addEventListener("submit", async (e) => {
+  if (e.submitter && e.submitter.name === "sterge") return;
+  e.preventDefault();
+  const file = document.getElementById("coperta-in").files[0];
+  const stare = document.getElementById("coperta-stare");
+  if (!file) { stare.textContent = "Alege mai întâi o poză."; return; }
+  stare.textContent = "Se pregătește poza...";
+  try {
+    const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.86));
+    const fd = new FormData();
+    fd.append("coperta", blob, "coperta.jpg");
+    stare.textContent = "Se trimite...";
+    const res = await fetch(location.origin + e.target.getAttribute("action"), { method: "POST", body: fd });
+    if (res.ok || res.redirected) location.href = res.url || location.href;
+    else stare.textContent = "Nu s-a putut salva poza. Încearcă din nou.";
+  } catch (err) {
+    stare.textContent = "Poza nu a putut fi citită. Încearcă una în format JPG.";
+  }
+});
+</script>
+</main>
+</body>
+</html>

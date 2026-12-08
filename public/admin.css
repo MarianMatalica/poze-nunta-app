@@ -1,0 +1,171 @@
+/* Panoul de admin — aceleasi culori ca pagina invitatilor, mai sobru */
+:root {
+  --fond: #eef1ec;
+  --panou: #e1e7de;
+  --hartie: #f7f9f5;
+  --text: #1c2624;
+  --text-slab: #56625e;
+  --linie: #a9b59a;
+  --visiniu: #6e1f24;
+  --serif: "Gloock", Georgia, serif;
+  --sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--text);
+  font: 16px/1.5 var(--sans);
+}
+
+a { color: var(--visiniu); }
+:focus-visible { outline: 2px solid var(--visiniu); outline-offset: 2px; }
+
+.antet {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  padding: 18px 28px;
+  background: var(--panou);
+  border-bottom: 1px solid var(--linie);
+}
+
+.antet .marca {
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--text);
+  text-decoration: none;
+  margin-right: auto;
+}
+
+.antet nav a {
+  margin-left: 20px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.antet nav a.activ { color: var(--visiniu); text-decoration: underline; text-underline-offset: 6px; }
+
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 28px 80px;
+}
+
+h1, h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.1;
+  margin: 0;
+}
+
+h1 { font-size: 40px; }
+h2 { font-size: 26px; }
+
+.sub { color: var(--text-slab); margin: 6px 0 0; }
+
+.bloc {
+  margin-top: 28px;
+  padding: 24px;
+  background: var(--hartie);
+  border: 1px solid var(--linie);
+  border-radius: 4px;
+}
+
+.bloc > h2 + * { margin-top: 16px; }
+
+/* formulare */
+.campuri {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px 20px;
+}
+
+label.c { display: block; }
+label.c > span { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; }
+label.c > small { display: block; margin-top: 4px; color: var(--text-slab); font-size: 13px; }
+.lat { grid-column: 1 / -1; }
+
+input[type="text"], input[type="date"], input[type="number"], input[type="datetime-local"], input[type="url"], textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--linie);
+  border-radius: 3px;
+}
+
+textarea { min-height: 84px; resize: vertical; }
+
+.bifa { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 14px; padding-top: 26px; }
+.bifa input { width: 18px; height: 18px; accent-color: var(--visiniu); }
+
+.buton {
+  display: inline-block;
+  padding: 11px 20px;
+  font: 600 15px/1.2 var(--sans);
+  color: #fff;
+  background: var(--visiniu);
+  border: 1px solid var(--visiniu);
+  border-radius: 3px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.buton.contur { color: var(--visiniu); background: transparent; }
+.buton.mic { padding: 7px 12px; font-size: 14px; }
+
+.actiuni { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
+
+.salvat {
+  margin-top: 20px;
+  padding: 12px 16px;
+  background: var(--hartie);
+  border-left: 3px solid var(--visiniu);
+}
+
+/* lista de evenimente */
+.evenimente { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.evenimente th { text-align: left; font-size: 13px; color: var(--text-slab); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--linie); }
+.evenimente td { padding: 14px 10px; border-bottom: 1px solid var(--panou); vertical-align: top; }
+.evenimente td.cuplu a { font-family: var(--serif); font-size: 20px; color: var(--text); text-decoration: none; }
+.evenimente td.cuplu a:hover { color: var(--visiniu); }
+.evenimente .nr { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slab { color: var(--text-slab); font-size: 14px; }
+
+/* rezumat */
+.cifre { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; background: var(--linie); border: 1px solid var(--linie); }
+.cifre div { background: var(--hartie); padding: 16px 18px; }
+.cifre strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1; }
+.cifre span { display: block; margin-top: 6px; color: var(--text-slab); font-size: 14px; }
+
+.spatiu { margin-top: 18px; }
+.spatiu .bara { height: 8px; background: var(--panou); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.spatiu .bara div { height: 100%; background: var(--visiniu); }
+
+.doua { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 22px; }
+@media (max-width: 760px) { .doua { grid-template-columns: 1fr; } }
+
+.tabel { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tabel th { text-align: left; font-size: 13px; color: var(--text-slab); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--linie); }
+.tabel td { padding: 7px 8px; border-bottom: 1px solid var(--panou); font-variant-numeric: tabular-nums; }
+
+.ore { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.ore li { display: grid; grid-template-columns: 92px 1fr 36px; gap: 10px; align-items: center; padding: 3px 0; }
+.ore .b { height: 12px; background: var(--visiniu); border-radius: 2px; }
+.ore .n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* linkuri si cod QR */
+.link-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.link-row code { padding: 8px 10px; background: #fff; border: 1px solid var(--linie); border-radius: 3px; font-size: 14px; word-break: break-all; }
+
+.coperta { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.coperta img { width: 160px; height: 200px; object-fit: cover; border: 1px solid var(--linie); border-radius: 3px; }
+.coperta .gol { width: 160px; height: 200px; display: grid; place-items: center; text-align: center; padding: 12px; background: var(--panou); color: var(--text-slab); font-size: 14px; border-radius: 3px; }
+
+.gol-mare { padding: 28px; text-align: center; color: var(--text-slab); }

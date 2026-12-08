@@ -24,7 +24,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(express.json({ limit: "100kb" }));
 
-const settings = require("./lib/settings");
+const { getSettings, saveSettings } = require("./lib/settings");
 const os = require("os");
 const fs = require("fs");
 
@@ -75,6 +75,7 @@ async function cachedUsage(event) {
 
 // Verifica fisierele inainte de trimitere. Intoarce eroare sau null.
 async function checkFiles(event, files) {
+  const settings = await getSettings();
   let total = 0;
   for (const f of files) {
     const kind = fileKind(f.type, f.name);
@@ -110,6 +111,7 @@ app.get("/u/:slug", async (req, res) => {
     if (!event) {
       return res.status(404).send("Acest link nu mai este valabil.");
     }
+    const settings = await getSettings();
     res.render("upload", { event, settings });
   } catch (err) {
     console.error(err);
@@ -188,7 +190,7 @@ app.post("/api/upload-file/:slug", (req, res) => {
       if (!kind || (kind === "video" && !event.allowVideo)) {
         return res.status(400).json({ ok: false, error: "Tipul fișierului nu e acceptat." });
       }
-      const maxMB = kind === "video" ? event.maxVideoMB || 500 : settings.maxFotoMB;
+      const maxMB = kind === "video" ? event.maxVideoMB || 500 : (await getSettings()).maxFotoMB;
       if (f.size > maxMB * 1024 * 1024) {
         return res.status(400).json({ ok: false, error: `Fișierul are peste ${maxMB} MB.` });
       }
@@ -239,19 +241,87 @@ const adminAuth = basicAuth({
 
 app.use("/admin", adminAuth);
 
+// --- ajutoare pentru admin ---
+const TZ = "Europe/Bucharest";
+function oraRo(ms) {
+  return new Intl.DateTimeFormat("ro-RO", { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", hour12: false }).format(new Date(ms));
+}
+function marime(b) {
+  if (!b) return "0 MB";
+  return b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2).replace(".", ",")} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`;
+}
+function invitatDin(nume, esteMesaj) {
+  const parti = nume.split("_");
+  return (esteMesaj ? parti[1] : parti[0]) || "anonim";
+}
+// "a-b" -> "A B"
+function numeFrumos(prefix) {
+  if (prefix === "anonim") return "Fără nume";
+  return prefix.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+async function rezumat(event) {
+  const c = await digi.eventContents(event);
+  const sum = (l) => l.reduce((s, x) => s + (x.size || 0), 0);
+  const invitati = new Map();
+  const adauga = (prefix, camp, bytes) => {
+    const r = invitati.get(prefix) || { nume: numeFrumos(prefix), foto: 0, video: 0, mesaje: 0, bytes: 0 };
+    r[camp]++;
+    r.bytes += bytes || 0;
+    invitati.set(prefix, r);
+  };
+  c.foto.forEach((f) => adauga(invitatDin(f.name), "foto", f.size));
+  c.video.forEach((f) => adauga(invitatDin(f.name), "video", f.size));
+  c.mesaje.forEach((f) => adauga(invitatDin(f.name, true), "mesaje", 0));
+  const peOre = new Map();
+  [...c.foto, ...c.video].forEach((f) => {
+    if (!f.modified) return;
+    const k = oraRo(f.modified);
+    peOre.set(k, (peOre.get(k) || 0) + 1);
+  });
+  const ore = [...peOre.entries()].sort((a, b) => {
+    const p = (s) => s.replace(/(\d+)\.(\d+),? (\d+)/, "$2$1$3");
+    return p(a[0]).localeCompare(p(b[0]));
+  });
+  const bytes = sum(c.foto) + sum(c.video);
+  return {
+    foto: c.foto.length,
+    video: c.video.length,
+    mesaje: c.mesaje.length,
+    bytes,
+    marime: marime(bytes),
+    fotoMarime: marime(sum(c.foto)),
+    videoMarime: marime(sum(c.video)),
+    procent: event.quotaGB ? Math.min(100, Math.round((bytes / (event.quotaGB * 1024 ** 3)) * 100)) : null,
+    invitati: [...invitati.values()].sort((a, b) => b.foto + b.video - (a.foto + a.video) || b.mesaje - a.mesaje),
+    ore,
+    maxOra: Math.max(1, ...ore.map((o) => o[1])),
+    ultimul: Math.max(0, ...[...c.foto, ...c.video].map((f) => f.modified || 0)),
+  };
+}
+
+// perioada implicita: din ziua nuntii la 12:00 pana a doua zi la 12:00
+function perioadaImplicita(data) {
+  const d = new Date(`${data}T12:00:00Z`);
+  const next = new Date(d.getTime() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return { activDe: `${data}T12:00`, activPana: `${next}T12:00` };
+}
+
+function eroareAdmin(res, err, ce) {
+  console.error(`Eroare admin (${ce}):`, err);
+  res.status(500).send(`Nu am putut ${ce}. Detaliu: ${err.message}`);
+}
+
 app.get("/admin", async (req, res) => {
   try {
-    const events = await digi.loadEvents();
-    events.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    res.render("admin", { events, baseUrl: BASE_URL });
+    const events = [...(await digi.loadEvents())];
+    events.sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    const rezumate = await Promise.all(
+      events.map((ev) => rezumat(ev).catch(() => null))
+    );
+    res.render("admin", { events, rezumate, baseUrl: BASE_URL, perioadaImplicita });
   } catch (err) {
-    console.error("Eroare /admin:", err);
-    res
-      .status(500)
-      .send(
-        "Nu am putut citi evenimentele de pe Digi Storage. Verifica DIGI_USER / DIGI_APP_PASSWORD. Detaliu: " +
-          err.message
-      );
+    eroareAdmin(res, err, "citi evenimentele de pe Digi Storage");
   }
 });
 
@@ -261,13 +331,78 @@ app.post("/admin/events", async (req, res) => {
     if (!mireasa || !mire || !data) {
       return res.status(400).send("Completeaza toate campurile.");
     }
-    await digi.createEvent({ mireasa, mire, data, allowVideo: allowVideo === "on", quotaGB, maxVideoMB });
-    res.redirect("/admin");
+    const ev = await digi.createEvent({ mireasa: mireasa.trim(), mire: mire.trim(), data, allowVideo: allowVideo === "on", quotaGB, maxVideoMB });
+    await digi.updateEvent(ev.slug, perioadaImplicita(data));
+    res.redirect(`/admin/events/${ev.slug}`);
   } catch (err) {
-    console.error("Eroare POST /admin/events:", err);
-    res
-      .status(500)
-      .send("Nu am putut crea evenimentul pe Digi Storage. Detaliu: " + err.message);
+    eroareAdmin(res, err, "crea evenimentul pe Digi Storage");
+  }
+});
+
+app.get("/admin/events/:slug", async (req, res) => {
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event) return res.status(404).send("Nu exista.");
+    const r = await rezumat(event);
+    const settings = await getSettings();
+    res.render("admin-event", {
+      event,
+      r,
+      settings,
+      baseUrl: BASE_URL,
+      perioada: event.activDe ? event : perioadaImplicita(event.data),
+      salvat: req.query.salvat === "1",
+    });
+  } catch (err) {
+    eroareAdmin(res, err, "deschide evenimentul");
+  }
+});
+
+app.post("/admin/events/:slug", async (req, res) => {
+  try {
+    const b = req.body;
+    const patch = {
+      allowVideo: b.allowVideo === "on",
+      maxVideoMB: Number(b.maxVideoMB) > 0 ? Number(b.maxVideoMB) : 500,
+      quotaGB: Number(b.quotaGB) > 0 ? Number(b.quotaGB) : null,
+      indemn: String(b.indemn || "").trim().slice(0, 400),
+      activDe: String(b.activDe || ""),
+      activPana: String(b.activPana || ""),
+    };
+    const ev = await digi.updateEvent(req.params.slug, patch);
+    if (!ev) return res.status(404).send("Nu exista.");
+    res.redirect(`/admin/events/${ev.slug}?salvat=1`);
+  } catch (err) {
+    eroareAdmin(res, err, "salva evenimentul");
+  }
+});
+
+// Poza de coperta (micsorata in browser inainte de trimitere)
+const copertaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+});
+app.post("/admin/events/:slug/coperta", copertaUpload.single("coperta"), async (req, res) => {
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event) return res.status(404).send("Nu exista.");
+    const folders = digi.eventFolders(event);
+    if (req.body.sterge === "1") {
+      if (event.coperta) await digi.removeFile(`${folders.base}/${event.coperta}`).catch(() => {});
+      await digi.updateEvent(event.slug, { coperta: null });
+      return res.redirect(`/admin/events/${event.slug}?salvat=1`);
+    }
+    if (!req.file || !req.file.mimetype.startsWith("image/")) {
+      return res.status(400).send("Alege o poza.");
+    }
+    const name = `coperta-${crypto.randomBytes(4).toString("hex")}.jpg`;
+    await digi.saveFile(folders.base, name, req.file.buffer);
+    if (event.coperta) await digi.removeFile(`${folders.base}/${event.coperta}`).catch(() => {});
+    await digi.updateEvent(event.slug, { coperta: name });
+    copertaCache.delete(event.slug);
+    res.redirect(`/admin/events/${event.slug}?salvat=1`);
+  } catch (err) {
+    eroareAdmin(res, err, "salva poza de copertă");
   }
 });
 
@@ -276,16 +411,54 @@ app.get("/admin/events/:slug/qr.png", async (req, res) => {
     const event = await digi.getEvent(req.params.slug);
     if (!event) return res.status(404).send("Nu exista.");
     const url = `${BASE_URL}/u/${event.slug}`;
-    const buffer = await QRCode.toBuffer(url, { width: 600, margin: 2 });
+    const buffer = await QRCode.toBuffer(url, { width: 1200, margin: 2, color: { dark: "#1c2624", light: "#ffffff" } });
     res.setHeader("Content-Type", "image/png");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="cod-${event.slug}.png"`
-    );
+    res.setHeader("Content-Disposition", `attachment; filename="cod-${event.slug}.png"`);
     res.send(buffer);
   } catch (err) {
-    console.error("Eroare /admin/events/:slug/qr.png:", err);
-    res.status(500).send("Nu am putut genera codul QR. Detaliu: " + err.message);
+    eroareAdmin(res, err, "genera codul QR");
+  }
+});
+
+app.get("/admin/setari", async (req, res) => {
+  try {
+    res.render("admin-setari", { s: await getSettings(), salvat: req.query.salvat === "1" });
+  } catch (err) {
+    eroareAdmin(res, err, "citi setările");
+  }
+});
+
+app.post("/admin/setari", async (req, res) => {
+  try {
+    await saveSettings(req.body);
+    res.redirect("/admin/setari?salvat=1");
+  } catch (err) {
+    eroareAdmin(res, err, "salva setările");
+  }
+});
+
+// =====================================================
+// POZA DE COPERTA (publica, tinuta in memorie 30 de minute)
+// =====================================================
+const copertaCache = new Map();
+app.get("/c/:slug", async (req, res) => {
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event || !event.coperta) return res.status(404).end();
+    let hit = copertaCache.get(event.slug);
+    if (!hit || hit.name !== event.coperta || hit.until < Date.now()) {
+      const link = await digi.fileLink(`${digi.eventFolders(event).base}/${event.coperta}`);
+      const r = await fetch(link);
+      if (!r.ok) return res.status(404).end();
+      hit = { name: event.coperta, buf: Buffer.from(await r.arrayBuffer()), until: Date.now() + 30 * 60 * 1000 };
+      copertaCache.set(event.slug, hit);
+    }
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(hit.buf);
+  } catch (err) {
+    console.error("Coperta:", err.message);
+    res.status(404).end();
   }
 });
 

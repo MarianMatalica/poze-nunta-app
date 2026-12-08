@@ -1,0 +1,31 @@
+<%- include("_antet", { titlu: "Setări", sectiune: "setari" }) %>
+<h1>Setări</h1>
+<p class="sub">Textele de mai jos apar pe pagina invitaților, la toate evenimentele.</p>
+
+<% if (salvat) { %><p class="salvat">Am salvat setările. Se văd pe pagina invitaților în cel mult un minut.</p><% } %>
+
+<form method="POST" action="/admin/setari">
+  <section class="bloc">
+    <h2>Despre tine</h2>
+    <div class="campuri">
+      <label class="c"><span>Numele afișat</span><input type="text" name="fotograf" value="<%= s.fotograf %>" maxlength="60" /></label>
+      <label class="c"><span>Instagram</span><input type="text" name="instagram" value="<%= s.instagram %>" maxlength="60" /><small>doar numele contului, fără @</small></label>
+      <label class="c"><span>Site</span><input type="text" name="site" value="<%= s.site %>" maxlength="100" /></label>
+      <label class="c lat"><span>Câteva rânduri despre tine</span><textarea name="despre" maxlength="400"><%= s.despre %></textarea><small>Apare jos pe pagină, sub numele tău, lângă butoanele spre Instagram și site.</small></label>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <h2>Textele paginii</h2>
+    <div class="campuri">
+      <label class="c lat"><span>Textul de sub numele mirilor</span><textarea name="indemn" maxlength="400"><%= s.indemn %></textarea><small>După el apare singur: „Pozele ajung direct la [mireasă] și [mire].” Fiecare eveniment poate avea textul lui.</small></label>
+      <label class="c lat"><span>Acordul pe care îl bifează invitații</span><input type="text" name="acord" value="<%= s.acord %>" maxlength="200" /></label>
+      <label class="c"><span>Mărime maximă pentru o poză</span><input type="number" name="maxFotoMB" value="<%= s.maxFotoMB %>" min="5" step="5" /><small>MB</small></label>
+    </div>
+  </section>
+
+  <div class="actiuni"><button class="buton" type="submit">Salvează setările</button></div>
+</form>
+</main>
+</body>
+</html>
