@@ -1,0 +1,56 @@
+name: Server treaz în timpul evenimentelor
+
+on:
+  schedule:
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      forteaza:
+        description: "Citește acum programul de pe server"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: treaz
+  cancel-in-progress: false
+
+jobs:
+  treaz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - name: Programul de data trecută
+        uses: actions/cache/restore@v4
+        with:
+          path: perioade.json
+          key: perioade-${{ github.run_id }}
+          restore-keys: perioade-
+
+      - name: Trezește serverul dacă e un eveniment acum
+        id: treaz
+        env:
+          FORTEAZA: ${{ github.event_name == 'workflow_dispatch' && inputs.forteaza && '1' || '0' }}
+        run: bash scripts/treaz.sh
+
+      - name: Păstrează programul nou
+        if: steps.treaz.outputs.citit == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: perioade.json
+          key: perioade-${{ github.run_id }}
+
+      # GitHub oprește programările după 60 de zile fără activitate în depozit.
+      # Când citim programul, îl repornim ca să nu se oprească între nunți.
+      - name: Ține programarea pornită
+        if: steps.treaz.outputs.citit == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/treaz.yml/enable" || true
