@@ -371,6 +371,7 @@ app.get("/admin/events/:slug", async (req, res) => {
       linkMiri: linkPublic(settings, `miri/${event.slug}?k=${event.cheieMiri}`),
       perioada: perioadaImplicita(event.data),
       salvat: req.query.salvat === "1",
+      curatat: req.query.curatat === "1",
       marime,
     });
   } catch (err) {
@@ -455,7 +456,6 @@ app.post("/admin/events/:slug/sterge", async (req, res) => {
   try {
     const event = await digi.getEvent(req.params.slug);
     if (!event) return res.status(404).send("Nu exista.");
-    if (event.arhivat) return res.redirect("/admin#arhivate");
     if (String(req.body.confirmare || "").trim().toLowerCase() !== "sterge") {
       return res.status(400).send("Scrie „sterge” în căsuță ca să confirmi.");
     }
@@ -465,7 +465,8 @@ app.post("/admin/events/:slug/sterge", async (req, res) => {
     if (!event.folderName || !String(event.folderName).trim() || ![f.foto, f.video, f.mesaje, f.miniaturi, f.base].every(sigur)) {
       return res.status(400).send("Nu șterg: folderul acestui eveniment nu arată cum mă aștept. Șterge-l de mână din Digi.");
     }
-    const r = await rezumat(event);
+    // la un eveniment deja arhivat doar mai stergem ce a ramas, fara sa schimbam jurnalul
+    const r = event.arhivat ? null : await rezumat(event);
     // intai folderele (unele evenimente vechi le pot avea in alta parte), apoi folderul nuntii
     for (const cale of [f.foto, f.video, f.mesaje, f.miniaturi, f.base]) {
       await digi.removeFile(cale);
@@ -477,6 +478,7 @@ app.post("/admin/events/:slug/sterge", async (req, res) => {
       if (Buffer.isBuffer(v)) miniBytes -= v.length;
       miniCache.delete(k);
     }
+    if (event.arhivat) return res.redirect(`/admin/events/${event.slug}?curatat=1`);
     await digi.updateEvent(event.slug, {
       arhivat: {
         la: new Date().toISOString(),

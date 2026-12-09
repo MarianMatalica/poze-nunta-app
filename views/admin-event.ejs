@@ -29,6 +29,11 @@
       <tr><th>Folderul de pe Digi</th><td><code><%= a.folder %></code></td></tr>
     </tbody>
   </table>
+  <% if (curatat) { %><p class="salvat">Am șters din nou folderul nunții de pe Digi.</p><% } %>
+  <form method="POST" action="/admin/events/<%= event.slug %>/sterge" onsubmit="return confirm('Șterg din nou folderul acestei nunți de pe Digi, cu tot ce e în el?')">
+    <input type="hidden" name="confirmare" value="sterge" />
+    <p class="slab">A rămas ceva în folderul nunții pe Digi? <button class="buton contur mic" type="submit">Șterge din nou</button></p>
+  </form>
 </section>
 <% } else { %>
 
