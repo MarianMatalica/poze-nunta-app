@@ -102,12 +102,18 @@ async function checkFiles(event, files) {
   return null;
 }
 
+// Evenimentele arhivate (materialele sterse de pe Digi) nu mai sunt deschise publicului.
+async function eventPublic(slug) {
+  const ev = await digi.getEvent(slug);
+  return ev && !ev.arhivat ? ev : null;
+}
+
 // =====================================================
 // PAGINA PUBLICA (ce scaneaza invitatii)
 // =====================================================
 app.get("/u/:slug", async (req, res) => {
   try {
-    const event = await digi.getEvent(req.params.slug);
+    const event = await eventPublic(req.params.slug);
     if (!event) {
       return res.status(404).send("Acest link nu mai este valabil.");
     }
@@ -122,7 +128,7 @@ app.get("/u/:slug", async (req, res) => {
 // 1. Telefonul spune ce vrea sa trimita; primeste nume de fisier si link de incarcare direct pe Digi.
 app.post("/api/prepare/:slug", async (req, res) => {
   try {
-    const event = await digi.getEvent(req.params.slug);
+    const event = await eventPublic(req.params.slug);
     if (!event) return res.status(404).json({ ok: false, error: "Linkul nu mai este valabil." });
     const files = Array.isArray(req.body.files) ? req.body.files.slice(0, 100) : [];
     if (!files.length) return res.status(400).json({ ok: false, error: "Alege cel puțin un fișier." });
@@ -154,7 +160,7 @@ app.post("/api/prepare/:slug", async (req, res) => {
 // 2. Daca trimiterea directa n-a mers, verificam daca fisierul a ajuns totusi.
 app.get("/api/exists/:slug", async (req, res) => {
   try {
-    const event = await digi.getEvent(req.params.slug);
+    const event = await eventPublic(req.params.slug);
     if (!event) return res.status(404).json({ ok: false });
     const kind = req.query.kind === "video" ? "video" : "foto";
     const name = String(req.query.f || "");
@@ -182,7 +188,7 @@ app.post("/api/upload-file/:slug", (req, res) => {
       return res.status(400).json({ ok: false, error: "Fișierul e prea mare." });
     }
     try {
-      const event = await digi.getEvent(req.params.slug);
+      const event = await eventPublic(req.params.slug);
       if (!event) return res.status(404).json({ ok: false, error: "Linkul nu mai este valabil." });
       if (!req.file) return res.status(400).json({ ok: false, error: "Nu a ajuns niciun fișier." });
       const f = { name: req.file.originalname, type: req.file.mimetype, size: req.file.size };
@@ -214,7 +220,7 @@ app.post("/api/upload-file/:slug", (req, res) => {
 // Mesaje pentru miri: fiecare mesaj e un fisier separat in folderul Mesaje.
 app.post("/api/message/:slug", async (req, res) => {
   try {
-    const event = await digi.getEvent(req.params.slug);
+    const event = await eventPublic(req.params.slug);
     if (!event) return res.status(404).json({ ok: false, error: "Linkul nu mai este valabil." });
     const text = String(req.body.text || "").trim().slice(0, 2000);
     const nume = String(req.body.nume || "").trim().slice(0, 80);
@@ -327,10 +333,10 @@ app.get("/admin", async (req, res) => {
   try {
     const events = [...(await digi.loadEvents())];
     events.sort((a, b) => String(b.data).localeCompare(String(a.data)));
-    const rezumate = await Promise.all(
-      events.map((ev) => rezumat(ev).catch(() => null))
-    );
-    res.render("admin", { events, rezumate, baseUrl: BASE_URL });
+    const active = events.filter((e) => !e.arhivat);
+    const arhivate = events.filter((e) => e.arhivat).sort((a, b) => String(b.arhivat.la).localeCompare(String(a.arhivat.la)));
+    const rezumate = await Promise.all(active.map((ev) => rezumat(ev).catch(() => null)));
+    res.render("admin", { events: active, rezumate, arhivate, marime, arhivatAcum: req.query.arhivat === "1", baseUrl: BASE_URL });
   } catch (err) {
     eroareAdmin(res, err, "citi evenimentele de pe Digi Storage");
   }
@@ -365,6 +371,7 @@ app.get("/admin/events/:slug", async (req, res) => {
       linkMiri: linkPublic(settings, `miri/${event.slug}?k=${event.cheieMiri}`),
       perioada: perioadaImplicita(event.data),
       salvat: req.query.salvat === "1",
+      marime,
     });
   } catch (err) {
     eroareAdmin(res, err, "deschide evenimentul");
@@ -442,6 +449,52 @@ app.get("/admin/events/:slug/qr.png", async (req, res) => {
   }
 });
 
+// Sterge tot ce e pe Digi pentru un eveniment si il trece la arhivate.
+// Evenimentul ramane in lista, cu ce a avut si cand a fost sters.
+app.post("/admin/events/:slug/sterge", async (req, res) => {
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event) return res.status(404).send("Nu exista.");
+    if (event.arhivat) return res.redirect("/admin#arhivate");
+    if (String(req.body.confirmare || "").trim().toLowerCase() !== "sterge") {
+      return res.status(400).send("Scrie „sterge” în căsuță ca să confirmi.");
+    }
+    const f = digi.eventFolders(event);
+    // siguranta: stergem doar in folderul acestei nunti, niciodata /Evenimente intreg
+    const sigur = (cale) => typeof cale === "string" && /^\/Evenimente\/[^/_][^/]*(\/|$)/.test(cale) && !cale.includes("..");
+    if (!event.folderName || !String(event.folderName).trim() || ![f.foto, f.video, f.mesaje, f.miniaturi, f.base].every(sigur)) {
+      return res.status(400).send("Nu șterg: folderul acestui eveniment nu arată cum mă aștept. Șterge-l de mână din Digi.");
+    }
+    const r = await rezumat(event);
+    // intai folderele (unele evenimente vechi le pot avea in alta parte), apoi folderul nuntii
+    for (const cale of [f.foto, f.video, f.mesaje, f.miniaturi, f.base]) {
+      await digi.removeFile(cale);
+    }
+    galerieCache.delete(event.slug);
+    copertaCache.delete(event.slug);
+    for (const [k, v] of [...miniCache.entries()]) {
+      if (!k.startsWith(`${event.slug}/`)) continue;
+      if (Buffer.isBuffer(v)) miniBytes -= v.length;
+      miniCache.delete(k);
+    }
+    await digi.updateEvent(event.slug, {
+      arhivat: {
+        la: new Date().toISOString(),
+        foto: r.foto,
+        video: r.video,
+        mesaje: r.mesaje,
+        bytes: r.bytes,
+        invitati: r.invitati.length,
+        folder: event.folderName,
+      },
+      coperta: null,
+    });
+    res.redirect("/admin?arhivat=1#arhivate");
+  } catch (err) {
+    eroareAdmin(res, err, "șterge materialele de pe Digi");
+  }
+});
+
 // Cartonas pentru mese, 9x13 cm, cu codul QR mare
 const { cartonas } = require("./lib/cartonas");
 app.get("/admin/events/:slug/cartonas.jpg", async (req, res) => {
@@ -481,7 +534,7 @@ app.post("/admin/setari", async (req, res) => {
 const copertaCache = new Map();
 app.get("/c/:slug", async (req, res) => {
   try {
-    const event = await digi.getEvent(req.params.slug);
+    const event = await eventPublic(req.params.slug);
     if (!event || !event.coperta) return res.status(404).end();
     let hit = copertaCache.get(event.slug);
     if (!hit || hit.name !== event.coperta || hit.until < Date.now()) {
@@ -542,13 +595,31 @@ async function evenimentCuCheie(req, res) {
     res.status(404).send("Linkul nu este bun sau a fost schimbat.");
     return null;
   }
+  if (event.arhivat) {
+    res.status(410).send("Pozele, filmările și mesajele de la această nuntă au fost șterse.");
+    return null;
+  }
   return event;
+}
+
+// Contor de descarcari pe eveniment (arhiva completa si PDF-ul cu mesaje).
+async function numaraDescarcare(slug, fel) {
+  try {
+    const ev = await digi.getEvent(slug);
+    if (!ev) return;
+    const d = { ...(ev.descarcari || {}) };
+    d[fel] = (d[fel] || 0) + 1;
+    d[`${fel}Ultima`] = new Date().toISOString();
+    await digi.updateEvent(slug, { descarcari: d });
+  } catch (e) {
+    console.error("Contor descarcari:", e.message);
+  }
 }
 
 app.get("/api/miri/:slug", async (req, res) => {
   cors(res);
   try {
-    const event = await digi.getEvent(req.params.slug);
+    const event = await eventPublic(req.params.slug);
     if (!cheieBuna(event, req.query.k)) return res.status(404).json({ ok: false });
     const g = await galerie(event);
     const k = encodeURIComponent(event.cheieMiri);
@@ -642,7 +713,7 @@ async function miniatura(event, name) {
 app.get("/m/:slug/foto/:name", async (req, res) => {
   cors(res);
   try {
-    const event = await digi.getEvent(req.params.slug);
+    const event = await eventPublic(req.params.slug);
     const name = req.params.name;
     if (!cheieBuna(event, req.query.k) || !numeBun(name)) return res.status(404).end();
     if (req.query.mini) {
@@ -667,7 +738,7 @@ app.get("/m/:slug/foto/:name", async (req, res) => {
 app.get("/m/:slug/video/:name", async (req, res) => {
   cors(res);
   try {
-    const event = await digi.getEvent(req.params.slug);
+    const event = await eventPublic(req.params.slug);
     const name = req.params.name;
     if (!cheieBuna(event, req.query.k) || !numeBun(name)) return res.status(404).end();
     res.setHeader("Cache-Control", "no-store");
@@ -731,6 +802,7 @@ app.get("/m/:slug/mesaje.pdf", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Disposition", `attachment; filename="${numeFisier(event, "mesaje.pdf")}"`);
     res.send(buf);
+    numaraDescarcare(event.slug, "pdf");
   } catch (err) {
     console.error("Mesaje pdf:", err);
     res.status(500).send("Nu am putut pregăti mesajele.");
@@ -766,6 +838,10 @@ app.get("/m/:slug/tot.zip", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Content-Disposition", `attachment; filename="${numeFisier(event, "de-la-invitati.zip")}"`);
   archive.pipe(res);
+  numaraDescarcare(event.slug, "incepute");
+  res.on("finish", () => {
+    if (!oprit) numaraDescarcare(event.slug, "tot");
+  });
   try {
     archive.append(await pdfPentru(event), { name: "Mesaje.pdf" });
     await once(archive, "entry");
@@ -843,6 +919,7 @@ app.get("/api/perioade", async (req, res) => {
   try {
     const acum = Math.floor(Date.now() / 1000);
     const perioade = (await digi.loadEvents())
+      .filter((ev) => !ev.arhivat)
       .map((ev) => {
         const p = perioadaImplicita(ev.data);
         return { de: bucurestiLaUtc(p.activDe), pana: bucurestiLaUtc(p.activPana) };

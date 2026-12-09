@@ -5,6 +5,9 @@
   const dataLunga = m ? `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}` : event.data;
   const zi = (d) => { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return x ? `${Number(x[3])} ${luni[Number(x[2]) - 1]}` : d; };
   const link = linkInvitati;
+  const ziOra = (iso) => iso ? new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : "";
+  const d = event.descarcari || {};
+  const ori = (n) => n === 1 ? "o dată" : `de ${n} ori`;
   const ultim = r.ultimul ? new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(r.ultimul)) : null;
 %>
 <p class="slab"><a href="/admin">Evenimente</a></p>
@@ -12,6 +15,22 @@
 <p class="sub"><%= dataLunga %></p>
 
 <% if (salvat) { %><p class="salvat">Am salvat modificările.</p><% } %>
+
+<% if (event.arhivat) { const a = event.arhivat; %>
+<section class="bloc">
+  <h2>Materiale șterse</h2>
+  <p>Am șters de pe Digi tot ce era la această nuntă pe <strong><%= ziOra(a.la) %></strong>. Linkul invitaților și pagina mirilor nu mai merg.</p>
+  <table class="tabel jurnal">
+    <tbody>
+      <tr><th>Ce era pe Digi</th><td><%= a.foto %> poze, <%= a.video %> filmări, <%= a.mesaje %> mesaje (<%= marime(a.bytes) %>)</td></tr>
+      <tr><th>Invitați care au trimis</th><td><%= a.invitati %></td></tr>
+      <tr><th>Arhiva completă descărcată de miri</th><td><%= d.tot ? `${ori(d.tot)}, ultima pe ${ziOra(d.totUltima)}` : "niciodată de pe pagina lor" %></td></tr>
+      <tr><th>PDF-ul cu mesaje descărcat</th><td><%= d.pdf ? `${ori(d.pdf)}, ultima pe ${ziOra(d.pdfUltima)}` : "niciodată separat" %></td></tr>
+      <tr><th>Folderul de pe Digi</th><td><code><%= a.folder %></code></td></tr>
+    </tbody>
+  </table>
+</section>
+<% } else { %>
 
 <section class="bloc">
   <h2>Ce s-a primit</h2>
@@ -88,6 +107,13 @@
     <small class="slab">dacă linkul a ajuns unde nu trebuie</small>
   </form>
 
+  <h3 class="slab">Ce au descărcat mirii</h3>
+  <ul class="descarcari">
+    <li>Arhiva completă: <strong><%= d.tot ? ori(d.tot) : "încă nu" %></strong><% if (d.tot) { %>, ultima pe <%= ziOra(d.totUltima) %><% } %><% if (d.incepute > (d.tot || 0)) { %> <span class="slab">(<%= d.incepute - (d.tot || 0) %> începute și neterminate)</span><% } %></li>
+    <li>Doar PDF-ul cu mesaje: <strong><%= d.pdf ? ori(d.pdf) : "încă nu" %></strong><% if (d.pdf) { %>, ultima pe <%= ziOra(d.pdfUltima) %><% } %></li>
+  </ul>
+  <p class="slab">Se numără doar descărcările de pe pagina mirilor, nu și ce iei tu direct de pe Digi.</p>
+
   <h3 class="slab">Pentru o pagină în Wfolio</h3>
   <p class="slab">În Wfolio adaugi un bloc HTML și lipești codul. Fiecare cod arată un singur lucru, așa că le poți pune unde vrei în pagină, cu titlurile și textele tale între ele.</p>
   <div class="coduri">
@@ -144,6 +170,22 @@
   </form>
 </section>
 
+<section class="bloc pericol" id="sterge">
+  <h2>Șterge materialele de pe Digi</h2>
+  <p>Șterge de pe Digi toate cele <strong><%= r.foto %> poze, <%= r.video %> filmări și <%= r.mesaje %> mesaje</strong> (<%= r.marime %>), împreună cu folderul nunții. Nu se mai pot recupera. Linkul invitaților și pagina mirilor nu vor mai merge, iar evenimentul trece la Arhivate, cu ce a avut și când l-ai șters.</p>
+  <% if (d.tot) { %>
+    <p>Mirii au descărcat arhiva completă <%= ori(d.tot) %>, ultima pe <%= ziOra(d.totUltima) %>.</p>
+  <% } else { %>
+    <p class="avertisment">Mirii n-au descărcat încă arhiva completă de pe pagina lor. Dacă le-ai dat materialele altfel, poți șterge liniștit.</p>
+  <% } %>
+  <form method="POST" action="/admin/events/<%= event.slug %>/sterge" onsubmit="return confirm('Șterg definitiv de pe Digi tot ce e la <%= event.mireasa %> & <%= event.mire %>?')">
+    <label class="c"><span>Scrie <strong>sterge</strong> ca să confirmi</span>
+      <input type="text" name="confirmare" autocomplete="off" required pattern="[Ss]terge" />
+    </label>
+    <div class="actiuni"><button class="buton rosu" type="submit">Șterge tot de pe Digi</button></div>
+  </form>
+</section>
+
 <script>
 // micsoreaza poza de coperta la max. 1600 px inainte de trimitere
 document.getElementById("form-coperta").addEventListener("submit", async (e) => {
@@ -172,6 +214,7 @@ document.getElementById("form-coperta").addEventListener("submit", async (e) => 
   }
 });
 </script>
+<% } %>
 </main>
 </body>
 </html>

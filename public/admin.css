@@ -177,3 +177,11 @@ textarea { min-height: 84px; resize: vertical; }
 .cod-cap { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
 .cod textarea { width: 100%; font: 13px/1.5 ui-monospace, Menlo, monospace; padding: 10px 12px; border: 1px solid var(--linie, #a9b59a); background: #fff; color: inherit; resize: vertical; }
 .perioada p { margin: 6px 0 4px; font-weight: 600; }
+
+/* descarcari si stergere */
+.descarcari { margin: 8px 0 4px; padding-left: 18px; }
+.descarcari li { margin: 4px 0; }
+.bloc.pericol { border-color: var(--visiniu); }
+.avertisment { background: #f6e9e7; border-left: 3px solid var(--visiniu); padding: 10px 14px; }
+.buton.rosu { background: var(--visiniu); border-color: var(--visiniu); }
+.jurnal th { width: 260px; font-weight: 600; color: var(--text-slab); font-size: 14px; border-bottom: 1px solid var(--panou); }

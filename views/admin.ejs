@@ -2,8 +2,11 @@
 <%
   const luni = ["ian.","feb.","mar.","apr.","mai","iun.","iul.","aug.","sept.","oct.","nov.","dec."];
   const dataScurta = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}` : d; };
+  const ziIso = (iso) => iso ? new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : "";
+  const descarcat = (ev) => { const d = ev.descarcari || {}; return d.tot ? `${d.tot} ${d.tot === 1 ? "dată" : "ori"}, ultima ${ziIso(d.totUltima)}` : (d.incepute ? "început, neterminat" : "nu"); };
 %>
 <h1>Evenimente</h1>
+<% if (arhivatAcum) { %><p class="salvat">Am șters materialele de pe Digi. Evenimentul e acum la arhivate.</p><% } %>
 
 <section class="bloc">
   <h2>Eveniment nou</h2>
@@ -23,10 +26,10 @@
 <section class="bloc">
   <h2>Toate evenimentele</h2>
   <% if (!events.length) { %>
-    <p class="gol-mare">Încă nu ai niciun eveniment. Creează primul mai sus.</p>
+    <p class="gol-mare">Nu ai nicio nuntă activă. Creează una mai sus.</p>
   <% } else { %>
   <table class="evenimente">
-    <thead><tr><th>Mirii</th><th>Data</th><th>Poze</th><th>Video</th><th>Mesaje</th><th>Spațiu</th></tr></thead>
+    <thead><tr><th>Mirii</th><th>Data</th><th>Poze</th><th>Video</th><th>Mesaje</th><th>Spațiu</th><th>Descărcat de miri</th></tr></thead>
     <tbody>
     <% events.forEach((ev, i) => { const r = rezumate[i]; %>
       <tr>
@@ -40,12 +43,34 @@
         <% } else { %>
           <td colspan="4" class="slab">nu am putut citi folderele</td>
         <% } %>
+        <td class="<%= (ev.descarcari || {}).tot ? "" : "slab" %>"><%= descarcat(ev) %></td>
       </tr>
     <% }) %>
     </tbody>
   </table>
   <% } %>
 </section>
+
+<% if (arhivate.length) { %>
+<section class="bloc" id="arhivate">
+  <h2>Arhivate</h2>
+  <p class="slab">Nunți la care am șters pozele, filmările și mesajele de pe Digi. Rămân aici ca evidență.</p>
+  <table class="evenimente">
+    <thead><tr><th>Mirii</th><th>Nunta</th><th>Șters pe</th><th>Ce era pe Digi</th><th>Descărcat de miri</th></tr></thead>
+    <tbody>
+    <% arhivate.forEach((ev) => { const a = ev.arhivat; %>
+      <tr>
+        <td class="cuplu"><a href="/admin/events/<%= ev.slug %>"><%= ev.mireasa %> &amp; <%= ev.mire %></a></td>
+        <td class="nr"><%= dataScurta(ev.data) %></td>
+        <td class="nr"><%= ziIso(a.la) %></td>
+        <td><%= a.foto %> poze, <%= a.video %> filmări, <%= a.mesaje %> mesaje <span class="slab">(<%= marime(a.bytes) %>, de la <%= a.invitati %> invitați)</span></td>
+        <td class="<%= (ev.descarcari || {}).tot ? "" : "slab" %>"><%= descarcat(ev) %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</section>
+<% } %>
 </main>
 </body>
 </html>
