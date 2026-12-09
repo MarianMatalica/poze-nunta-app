@@ -21,7 +21,7 @@ concurrency:
 jobs:
   treaz:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,6 +46,13 @@ jobs:
         with:
           path: perioade.json
           key: perioade-${{ github.run_id }}
+
+      # Evenimentul ține mai mult decât o rulare (max. 6 ore): pornim următoarea.
+      - name: Pornește rularea următoare
+        if: steps.treaz.outputs.continua == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run treaz.yml --ref main -R "${{ github.repository }}" -f forteaza=true
 
       # GitHub oprește programările după 60 de zile fără activitate în depozit.
       # Când citim programul, îl repornim ca să nu se oprească între nunți.
