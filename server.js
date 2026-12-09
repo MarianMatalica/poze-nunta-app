@@ -510,7 +510,7 @@ async function galerie(event) {
   const c = await digi.eventContents(event);
   const mesaje = await digi.readMessages(event);
   const dupaTimp = (a, b) => (a.modified || 0) - (b.modified || 0);
-  const element = (f) => ({ n: f.name, de: numeFrumos(invitatDin(f.name)), t: f.modified || 0 });
+  const element = (f) => ({ n: f.name, de: numeFrumos(invitatDin(f.name)), t: f.modified || 0, m: f.size || 0 });
   const value = {
     foto: c.foto.slice().sort(dupaTimp).map(element),
     video: c.video.slice().sort(dupaTimp).map(element),
@@ -548,6 +548,8 @@ app.get("/api/miri/:slug", async (req, res) => {
       video: g.video.map((x) => ({ src: f("video", x.n), de: x.de, t: x.t })),
       mesaje: g.mesaje,
       mesajeTxt: `${baza}/mesaje.txt?k=${k}`,
+      mesajePdf: `${baza}/mesaje.pdf?k=${k}`,
+      arhiva: `${baza}/tot.zip?k=${k}`,
     });
   } catch (err) {
     console.error("Eroare /api/miri:", err);
@@ -680,6 +682,102 @@ app.get("/m/:slug/mesaje.txt", async (req, res) => {
   } catch (err) {
     console.error("Mesaje txt:", err);
     res.status(500).send("Nu am putut pregăti mesajele.");
+  }
+});
+
+// ---------- descarcare: PDF cu mesajele si arhiva cu tot ----------
+const { pdfMesaje } = require("./lib/pdfMesaje");
+const archiver = require("archiver");
+const { Readable } = require("stream");
+const { once } = require("events");
+
+function numeFisier(event, coada) {
+  const curat = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return `${curat(event.mireasa)}-si-${curat(event.mire)}-${coada}`;
+}
+async function pdfPentru(event) {
+  const g = await galerie(event);
+  let coperta = null;
+  if (event.coperta) {
+    try {
+      coperta = await digi.getBuffer(`${digi.eventFolders(event).base}/${event.coperta}`);
+    } catch (e) {}
+  }
+  return pdfMesaje({ event, mesaje: g.mesaje, coperta, s: await getSettings() });
+}
+
+app.get("/m/:slug/mesaje.pdf", async (req, res) => {
+  try {
+    const event = await evenimentCuCheie(req, res);
+    if (!event) return;
+    const buf = await pdfPentru(event);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Content-Disposition", `attachment; filename="${numeFisier(event, "mesaje.pdf")}"`);
+    res.send(buf);
+  } catch (err) {
+    console.error("Mesaje pdf:", err);
+    res.status(500).send("Nu am putut pregăti mesajele.");
+  }
+});
+
+// Arhiva se face din mers: fisierele trec prin server unul cate unul, fara
+// compresie (pozele si filmarile sunt deja comprimate), deci descarcarea incepe imediat.
+app.get("/m/:slug/tot.zip", async (req, res) => {
+  let event;
+  try {
+    event = await evenimentCuCheie(req, res);
+    if (!event) return;
+  } catch (err) {
+    return res.status(500).send("A apărut o eroare. Încearcă din nou în câteva minute.");
+  }
+  const g = await galerie(event);
+  const f = digi.eventFolders(event);
+  const archive = archiver("zip", { store: true });
+  let oprit = false;
+  req.on("close", () => {
+    if (!res.writableEnded) {
+      oprit = true;
+      archive.abort();
+    }
+  });
+  archive.on("warning", (e) => console.error("Arhiva:", e.message));
+  archive.on("error", (e) => {
+    console.error("Arhiva:", e.message);
+    res.destroy(e);
+  });
+  res.setHeader("Content-Type", "application/zip");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Disposition", `attachment; filename="${numeFisier(event, "de-la-invitati.zip")}"`);
+  archive.pipe(res);
+  try {
+    archive.append(await pdfPentru(event), { name: "Mesaje.pdf" });
+    await once(archive, "entry");
+    const lipsa = [];
+    const pune = async (folder, dosar, lista) => {
+      for (const x of lista) {
+        if (oprit) return;
+        try {
+          const r = await fetch(await digi.fileLink(`${folder}/${x.n}`));
+          if (!r.ok || !r.body) throw new Error(String(r.status));
+          archive.append(Readable.fromWeb(r.body), { name: `${dosar}/${x.n}`, date: x.t ? new Date(x.t) : undefined });
+          await once(archive, "entry");
+        } catch (e) {
+          console.error("Arhiva, fisier:", x.n, e.message);
+          lipsa.push(`${dosar}/${x.n}`);
+        }
+      }
+    };
+    await pune(f.foto, "Poze", g.foto);
+    await pune(f.video, "Filmari", g.video);
+    if (lipsa.length && !oprit) {
+      archive.append(`Aceste fișiere nu au putut fi puse în arhivă. Le găsiți pe pagina voastră:\n\n${lipsa.join("\n")}\n`, { name: "Lipsesc.txt" });
+    }
+    if (!oprit) await archive.finalize();
+  } catch (err) {
+    console.error("Arhiva:", err);
+    if (!oprit) archive.abort();
+    res.destroy();
   }
 });
 

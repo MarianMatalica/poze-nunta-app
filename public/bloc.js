@@ -201,8 +201,8 @@
     });
     loc.appendChild(g);
     if (loc.getAttribute("data-pm-descarca") !== "nu") {
-      var a = el("a", "pm-descarca", "Descarcă toate mesajele");
-      a.href = d.mesajeTxt;
+      var a = el("a", "pm-descarca", "Descarcă mesajele (PDF)");
+      a.href = d.mesajePdf || d.mesajeTxt;
       loc.appendChild(a);
     }
   }

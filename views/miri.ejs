@@ -3,9 +3,12 @@
   let dataFrumoasa = event.data;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(event.data || "");
   if (m) dataFrumoasa = `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}`;
-  const cate = (n, unu, multe) => n === 1 ? `o ${unu}` : `${n}${n % 100 >= 20 || (n % 100 === 0 && n) ? " de" : ""} ${multe}`;
+  const cate = (n, unu, multe, art = "o") => n === 1 ? `${art} ${unu}` : `${n}${n % 100 >= 20 || (n % 100 === 0 && n) ? " de" : ""} ${multe}`;
   const invitati = new Set([...g.foto, ...g.video].map((x) => x.de).filter((d) => d !== "Fără nume")).size;
   const k = event.cheieMiri;
+  const octeti = [...g.foto, ...g.video].reduce((s, x) => s + (x.m || 0), 0);
+  const marimeTot = octeti >= 1e9 ? `${(octeti / 1e9).toFixed(1).replace(".", ",")} GB` : `${Math.max(1, Math.round(octeti / 1e6))} MB`;
+  const q = `?k=${encodeURIComponent(k)}`;
 %><!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -47,6 +50,10 @@
   .pm-mesaj blockquote { font-family:var(--serif); font-size:21px; line-height:1.4; }
   .pm-mai { border-color:var(--visiniu)!important; color:var(--visiniu)!important; }
   .pm-descarca { color:var(--visiniu)!important; }
+  .tot { margin:28px 0 0; display:flex; flex-wrap:wrap; align-items:center; gap:14px 22px; }
+  .buton { display:inline-block; background:var(--visiniu); color:#fff; text-decoration:none; padding:14px 22px; font-weight:600; border-radius:2px; }
+  .buton:hover { background:#581619; }
+  .tot small { color:var(--slab); font-size:14px; line-height:1.4; max-width:26em; }
   footer { margin-top:72px; padding:40px 0 56px; border-top:1px solid var(--linie); color:var(--slab); font-size:15px; }
   footer strong { color:var(--text); font-weight:600; }
 </style>
@@ -61,9 +68,16 @@
       <h1><span><%= event.mireasa %></span><span class="si">&amp; <%= event.mire %></span></h1>
       <p class="data"><%= dataFrumoasa %></p>
       <p class="intro">
-        <% if (invitati) { %>Aici e tot ce v-au trimis invitații de la nuntă: <%= cate(g.foto.length, "poză", "poze") %><% if (g.video.length) { %>, <%= cate(g.video.length, "filmare", "filmări") %><% } %> și <%= cate(g.mesaje.length, "mesaj", "mesaje") %>, de la <%= cate(invitati, "invitat", "invitați") %>.
+        <% if (invitati) { %>Aici e tot ce v-au trimis invitații de la nuntă: <%= cate(g.foto.length, "poză", "poze") %><% if (g.video.length) { %>, <%= cate(g.video.length, "filmare", "filmări") %><% } %> și <%= cate(g.mesaje.length, "mesaj", "mesaje", "un") %>, de la <%= cate(invitati, "invitat", "invitați", "un") %>.
         <% } else { %>Aici apar pozele, filmările și mesajele pe care vi le trimit invitații. Încă n-a venit nimic.<% } %>
       </p>
+      <% if (invitati || g.mesaje.length) { %>
+      <div class="tot">
+        <a class="buton" href="/m/<%= event.slug %>/tot.zip<%= q %>" download>Descarcă tot (<%= marimeTot %>)</a>
+        <a href="/m/<%= event.slug %>/mesaje.pdf<%= q %>" download>Doar mesajele, ca PDF</a>
+        <small>O singură arhivă cu pozele, filmările și mesajele într-un PDF. Pe telefon poate dura mult; mai bine de pe calculator.</small>
+      </div>
+      <% } %>
     </div>
   </div>
 </header>
