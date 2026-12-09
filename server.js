@@ -442,6 +442,22 @@ app.get("/admin/events/:slug/qr.png", async (req, res) => {
   }
 });
 
+// Cartonas pentru mese, 9x13 cm, cu codul QR mare
+const { cartonas } = require("./lib/cartonas");
+app.get("/admin/events/:slug/cartonas.jpg", async (req, res) => {
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event) return res.status(404).send("Nu exista.");
+    const s = await getSettings();
+    const buf = await cartonas({ event, url: linkPublic(s, `u/${event.slug}`), s });
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Content-Disposition", `attachment; filename="cartonas-9x13-${event.slug}.jpg"`);
+    res.send(buf);
+  } catch (err) {
+    eroareAdmin(res, err, "face cartonașul");
+  }
+});
+
 app.get("/admin/setari", async (req, res) => {
   try {
     res.render("admin-setari", { s: await getSettings(), salvat: req.query.salvat === "1" });
