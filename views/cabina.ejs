@@ -29,38 +29,51 @@
     <p class="sub"><%= T("cabinaSub") %></p>
   </header>
 
-  <!-- 1. alegerea sablonului -->
+  <!-- 1. alegerea modelului -->
   <section id="pas-sablon">
     <h2><%= T("cabinaCum") %></h2>
-    <div class="sabloane" id="sabloane"></div>
+    <div id="sabloane"></div>
   </section>
 
-  <!-- 2. pozele -->
+  <!-- 2. pozele, pe locuri: fiecare loc primeste o singura poza -->
   <section id="pas-poze" hidden>
     <h2 id="poze-titlu"></h2>
+    <p class="sub-pas"><%= T("cabinaLocuri") %></p>
+    <div class="locuri" id="locuri"></div>
+    <input type="file" id="o-poza" accept="image/*" hidden />
     <div class="surse">
-      <button type="button" class="buton" id="buton-camera"><%= T("cabinaCamera") %></button>
-      <label class="buton contur" id="buton-galerie">
-        <input type="file" id="galerie" accept="image/*" multiple />
-        <%= T("cabinaGalerie") %>
-      </label>
+      <button type="button" class="buton contur" id="buton-camera"><%= T("cabinaCamera") %></button>
+      <button type="button" class="buton contur" id="buton-galerie"><%= T("cabinaGalerie") %></button>
     </div>
+    <div class="previzualizare"><canvas id="previzualizare" aria-label="Cum arată imaginea"></canvas><span class="incarca" id="incarca-3d" hidden>Se pregătește 3D...</span></div>
+    <label class="camp">
+      <span><%= T("numeEticheta") %> <em>(opțional)</em></span>
+      <input type="text" id="nume" maxlength="40" autocomplete="name" placeholder="apare pe poză și știu mirii de la cine e" />
+    </label>
+    <label class="camp" id="camp-masa" hidden>
+      <span><%= T("cabinaMasa") %> <em>(opțional)</em></span>
+      <input type="text" id="masa" maxlength="6" inputmode="numeric" placeholder="7" />
+    </label>
+    <button type="button" class="buton" id="buton-gata" hidden></button>
     <p class="eroare" id="eroare-poze" role="alert"></p>
     <button type="button" class="link" id="alt-sablon">← Alt model</button>
   </section>
 
   <!-- 3. rezultatul -->
   <section id="pas-rezultat" hidden>
-    <div class="aparat"><div class="fanta"></div><div class="iesire" id="iesire"><img id="rezultat" alt="Imaginea ta din cabina foto" /></div></div>
-    <label class="camp">
-      <span><%= T("numeEticheta") %> <em>(opțional)</em></span>
-      <input type="text" id="nume" maxlength="40" autocomplete="name" placeholder="apare pe poză și știu mirii de la cine e" />
-    </label>
+    <div class="lucru" id="lucru" hidden>
+      <p><%= T("cabinaClipLucru") %></p>
+      <div class="bara"><div id="lucru-bara"></div></div>
+    </div>
+    <div class="aparat" id="aparat"><div class="fanta"></div><div class="iesire" id="iesire">
+      <img id="rezultat" alt="Imaginea ta din cabina foto" />
+      <video id="rezultat-video" playsinline muted loop autoplay hidden></video>
+    </div></div>
     <label class="acord"><input type="checkbox" id="trimite-miri" checked /> <span><%= T("cabinaCopie") %></span></label>
     <div class="actiuni-rez">
       <button type="button" class="buton" id="buton-story"><%= T("cabinaStory") %></button>
       <a class="buton contur" id="buton-salveaza" download="cabina.jpg"><%= T("cabinaSalveaza") %></a>
-      <button type="button" class="link" id="buton-alta">Fă alta</button>
+      <button type="button" class="link" id="buton-alta"><%= T("cabinaAlta") %></button>
     </div>
     <p class="stare" id="stare" role="status"></p>
   </section>
@@ -94,23 +107,30 @@
 (() => {
   const SLUG = <%- JSON.stringify(event.slug) %>;
   const STIL = <%- JSON.stringify(event.cabinaStil || "verde") %>;
+  const CU_VIDEO = <%- JSON.stringify(!!event.allowVideo) %>;
   const POZA_MIRI = <%- JSON.stringify(`/cb/${event.slug}?v=${pozaV}`) %>;
-  const INFO = <%- JSON.stringify({ miri: `${event.mireasa} & ${event.mire}`, data: dataFrumoasa, site, amFost: T("cabinaAmFost") }).replace(/</g, "\\u003c") %>;
-  const NUME_FISIER = <%- JSON.stringify(`cabina-${event.slug}.jpg`) %>;
+  const INFO = <%- JSON.stringify({ miri: `${event.mireasa} & ${event.mire}`, data: dataFrumoasa, dataScurta: m ? `${m[3]}${m[2]}` : "", site, amFost: T("cabinaAmFost") }).replace(/</g, "\\u003c") %>;
+  const TX = <%- JSON.stringify({ gata: T("cabinaGata"), gataClip: T("cabinaGataClip"), copieTrimisa: `Am trimis o copie lui ${miri}.` }).replace(/</g, "\\u003c") %>;
+  const NUME_FISIER = <%- JSON.stringify(`cabina-${event.slug}`) %>;
   const D = window.CabinaDesen;
   const $ = (id) => document.getElementById(id);
 
   let miri = null;          // poza mirilor, ca ImageBitmap
-  let sablon = null;        // fasie / polaroid / doi / grila
-  let poze = [];            // pozele invitatului
-  let fisier = null;        // imaginea finala (File)
-  let trimisa = false;      // copia pentru miri a plecat deja
+  let sablon = null;        // cheia modelului ales
+  let locuri = [];          // pozele invitatului, cate un loc pentru fiecare (null = gol)
+  let activ = 0;            // locul pentru care s-a deschis galeria
+  let fisier = null;        // ce se trimite / se pune in story (imagine sau clip)
+  let copieMiri = null;     // ce primesc mirii (la nuntile fara filmari, clipul pleaca drept imagine)
+  let trimisa = false;
   let urlRezultat = null;
+  let modul3d = null;
 
+  const S = () => D.SABLOANE[sablon];
   const arata = (id) => ["pas-sablon", "pas-poze", "pas-rezultat"].forEach((p) => ($(p).hidden = p !== id));
   const sus = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  const info = () => ({ ...INFO, al: $("nume").value.trim(), masa: $("masa").value.trim() });
+  const pline = () => locuri.length > 0 && locuri.every(Boolean);
 
-  // poza micsorata, ca telefonul sa nu ramana fara memorie
   async function bitmapMic(sursa, max = 1600) {
     const b = await createImageBitmap(sursa, { imageOrientation: "from-image" });
     const s = Math.min(1, max / Math.max(b.width, b.height));
@@ -122,98 +142,180 @@
     b.close && b.close();
     return createImageBitmap(c);
   }
+  const incarca3d = async () => modul3d || (modul3d = await import("/cabina-3d.js"));
 
-  // ---------- 1. sabloanele ----------
+  // ---------- 1. modelele, pe grupuri ----------
   async function pregatesteSabloane() {
     const [, raspuns] = await Promise.all([D.incarcaFonturi(), fetch(POZA_MIRI)]);
     if (raspuns.ok) miri = await bitmapMic(await raspuns.blob(), 2000);
     const cutie = $("sabloane");
+    const grupuri = {};
     Object.entries(D.SABLOANE).forEach(([cheie, s]) => {
+      if (!grupuri[s.grup]) {
+        const t = document.createElement("h3");
+        t.className = "grup-titlu";
+        t.textContent = s.grup;
+        const g = document.createElement("div");
+        g.className = "sabloane";
+        cutie.append(t, g);
+        grupuri[s.grup] = g;
+      }
       const b = document.createElement("button");
       b.type = "button";
       b.className = "sablon";
       const c = document.createElement("canvas");
       D.deseneaza(c, cheie, STIL, miri, [], INFO, 0.3);
       const t = document.createElement("span");
-      t.innerHTML = `<strong></strong><small></small>`;
+      t.innerHTML = "<strong></strong><small></small>";
       t.querySelector("strong").textContent = s.nume;
-      t.querySelector("small").textContent = s.poze === 1 ? "1 poză" : `${s.poze} poze`;
+      t.querySelector("small").textContent = (s.poze === 1 ? "1 poză" : `${s.poze} poze`) + (s.tip === "clip" ? " · video" : "");
       b.append(c, t);
       b.addEventListener("click", () => alegeSablon(cheie));
-      cutie.append(b);
+      grupuri[s.grup].append(b);
     });
   }
 
   function alegeSablon(cheie) {
+    const vechi = locuri.filter(Boolean);
     sablon = cheie;
-    const n = D.SABLOANE[cheie].poze;
-    $("poze-titlu").textContent = n === 1 ? "Ai nevoie de o poză" : `Ai nevoie de ${n} poze`;
+    // pozele deja puse raman, cat incap in noul model
+    locuri = Array.from({ length: S().poze }, (_, i) => vechi[i] || null);
+    $("poze-titlu").textContent = S().nume;
+    $("camp-masa").hidden = !S().masa;
     $("eroare-poze").textContent = "";
+    $("buton-gata").textContent = S().tip === "clip" ? TX.gataClip : TX.gata;
     arata("pas-poze");
+    afiseazaLocuri();
     sus();
+    if (S().tip !== "imagine") incarca3d().then(previzualizeaza).catch(() => {
+      $("eroare-poze").textContent = "Telefonul nu poate desena acest model. Alege altul.";
+    });
   }
   $("alt-sablon").addEventListener("click", () => { arata("pas-sablon"); sus(); });
 
-  // ---------- 2a. din galerie ----------
-  $("galerie").addEventListener("change", async (e) => {
-    const n = D.SABLOANE[sablon].poze;
-    const files = [...e.target.files].slice(0, n);
+  // ---------- 2. locurile ----------
+  function afiseazaLocuri() {
+    const n = locuri.length;
+    $("locuri").style.setProperty("--n", Math.min(n, 3));
+    $("locuri").replaceChildren(...locuri.map((p, i) => {
+      const d = document.createElement("div");
+      d.className = "loc" + (p ? " plin" : "");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "loc-buton";
+      if (p) {
+        const c = document.createElement("canvas");
+        c.width = 240; c.height = 320;
+        D.acopera(c.getContext("2d"), p, 0, 0, 240, 320);
+        b.append(c);
+        b.setAttribute("aria-label", `Schimbă poza ${i + 1}`);
+        const x = document.createElement("button");
+        x.type = "button";
+        x.className = "loc-scoate";
+        x.textContent = "✕";
+        x.setAttribute("aria-label", `Scoate poza ${i + 1}`);
+        x.addEventListener("click", () => { locuri[i] = null; afiseazaLocuri(); });
+        d.append(b, x);
+      } else {
+        b.innerHTML = `<span>+</span><small>${n === 1 ? "Poza ta" : `Poza ${i + 1}`}</small>`;
+        d.append(b);
+      }
+      b.addEventListener("click", () => { activ = i; $("o-poza").click(); });
+      return d;
+    }));
+    const goale = locuri.filter((p) => !p).length;
+    $("buton-camera").textContent = goale === 0 ? (n === 1 ? "Refă poza cu camera" : "Refă-le cu camera") : <%- JSON.stringify(T("cabinaCamera")) %>;
+    $("buton-galerie").hidden = goale === 0;
+    $("buton-gata").hidden = !pline();
+    previzualizeaza();
+  }
+
+  // galeria se deschide pentru o singura poza, pusa in locul ales
+  $("buton-galerie").addEventListener("click", () => {
+    activ = Math.max(0, locuri.findIndex((p) => !p));
+    $("o-poza").click();
+  });
+  $("o-poza").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
     e.target.value = "";
-    $("eroare-poze").textContent = "";
-    if (files.length < n) {
-      if (files.length) $("eroare-poze").textContent = `Alege ${n} poze odată (ai ales ${files.length}).`;
-      return;
-    }
+    if (!f) return;
     try {
-      poze = await Promise.all(files.map((f) => bitmapMic(f)));
-      await arataRezultat();
+      locuri[activ] = await bitmapMic(f);
+      $("eroare-poze").textContent = "";
+      afiseazaLocuri();
     } catch (err) {
-      $("eroare-poze").textContent = "Nu am putut citi una dintre poze. Încearcă alta.";
+      $("eroare-poze").textContent = "Nu am putut citi poza. Încearcă alta.";
     }
   });
 
-  // ---------- 2b. camera ----------
+  // previzualizarea mica, schimbata la fiecare poza
+  let pv = 0;
+  async function previzualizeaza() {
+    const eu = ++pv;
+    const c = $("previzualizare");
+    const tip = S().tip;
+    if (tip === "imagine" || !modul3d) {
+      D.deseneaza(c, sablon, STIL, miri, locuri, info(), 0.3);
+      $("incarca-3d").hidden = tip === "imagine" || !!modul3d;
+      return;
+    }
+    $("incarca-3d").hidden = true;
+    const img = await modul3d.imagine({ miri, poze: locuri, stil: STIL, info: info(), latime: 324 });
+    if (eu !== pv) return;
+    c.width = img.width; c.height = img.height;
+    c.getContext("2d").drawImage(img, 0, 0);
+  }
+  let t = null;
+  const laScriere = () => {
+    try { localStorage.setItem("numeInvitat", $("nume").value.trim()); } catch (e) {}
+    clearTimeout(t);
+    t = setTimeout(previzualizeaza, 350);
+  };
+  try { $("nume").value = localStorage.getItem("numeInvitat") || ""; } catch (e) {}
+  $("nume").addEventListener("input", laScriere);
+  $("masa").addEventListener("input", laScriere);
+
+  // ---------- camera: umple locurile goale, pe rand ----------
   let stream = null;
   let fata = "user";
   let inLucru = false;
+  let tinta = [];      // locurile pe care le umple camera
+  let facute = [];
   const asteapta = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function pornesteCamera() {
     opresteCamera();
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: fata, width: { ideal: 1920 }, height: { ideal: 1440 } },
-      audio: false,
-    });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: fata, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
     const v = $("video");
     v.srcObject = stream;
     v.classList.toggle("oglinda", fata === "user");
     await v.play().catch(() => {});
   }
   function opresteCamera() {
-    if (stream) stream.getTracks().forEach((t) => t.stop());
+    if (stream) stream.getTracks().forEach((x) => x.stop());
     stream = null;
   }
-
   function stareCamera() {
-    const n = D.SABLOANE[sablon].poze;
-    $("cam-cate").textContent = poze.length >= n ? "Gata!" : n === 1 ? "O poză" : `Poza ${poze.length + 1} din ${n}`;
-    $("cam-poze").replaceChildren(...poze.map((p) => {
+    const n = tinta.length;
+    $("cam-cate").textContent = facute.length >= n ? "Gata!" : n === 1 ? "O poză" : `Poza ${facute.length + 1} din ${n}`;
+    $("cam-poze").replaceChildren(...facute.map((p) => {
       const c = document.createElement("canvas");
       c.width = 90; c.height = Math.round(90 * p.height / p.width);
       c.getContext("2d").drawImage(p, 0, 0, c.width, c.height);
       return c;
     }));
-    $("cam-butoane-start").hidden = poze.length >= n;
-    $("cam-butoane-gata").hidden = poze.length < n;
+    $("cam-butoane-start").hidden = facute.length >= n;
+    $("cam-butoane-gata").hidden = facute.length < n;
   }
-
   $("buton-camera").addEventListener("click", async () => {
     $("eroare-poze").textContent = "";
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       $("eroare-poze").textContent = "Telefonul nu lasă pagina să folosească camera. Alege pozele din telefon.";
       return;
     }
-    poze = [];
+    tinta = locuri.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0);
+    if (!tinta.length) tinta = locuri.map((_, i) => i); // toate pline: le reface pe toate
+    facute = [];
     $("camera").hidden = false;
     document.body.classList.add("fara-scroll");
     stareCamera();
@@ -226,7 +328,6 @@
         : "Camera nu a pornit. Alege pozele din telefon.";
     }
   });
-
   function inchideCamera() {
     opresteCamera();
     inLucru = false;
@@ -235,13 +336,11 @@
     document.body.classList.remove("fara-scroll");
   }
   $("cam-inchide").addEventListener("click", inchideCamera);
-
   $("cam-intoarce").addEventListener("click", async () => {
     if (inLucru) return;
     fata = fata === "user" ? "environment" : "user";
     try { await pornesteCamera(); } catch (e) { fata = "user"; await pornesteCamera().catch(() => {}); }
   });
-
   function fotografiaza() {
     const v = $("video");
     const c = document.createElement("canvas");
@@ -252,14 +351,11 @@
     ctx.drawImage(v, 0, 0);
     return createImageBitmap(c);
   }
-
-  // numaratoare 3-2-1, blit, poza; apoi urmatoarea, ca la cabina adevarata
   $("cam-start").addEventListener("click", async () => {
     if (inLucru || !stream) return;
     inLucru = true;
     $("cam-butoane-start").hidden = true;
-    const n = D.SABLOANE[sablon].poze;
-    while (poze.length < n && inLucru) {
+    while (facute.length < tinta.length && inLucru) {
       for (const x of [3, 2, 1]) {
         if (!inLucru) return;
         $("numaratoare").textContent = x;
@@ -268,94 +364,127 @@
       $("numaratoare").textContent = "";
       const blit = $("blit");
       blit.classList.remove("acum"); void blit.offsetWidth; blit.classList.add("acum");
-      poze.push(await fotografiaza());
+      facute.push(await fotografiaza());
       stareCamera();
-      if (poze.length < n) await asteapta(1100);
+      if (facute.length < tinta.length) await asteapta(1100);
     }
     inLucru = false;
   });
-
-  $("cam-refa").addEventListener("click", () => { poze = []; stareCamera(); });
-  $("cam-gata").addEventListener("click", async () => { inchideCamera(); await arataRezultat(); });
+  $("cam-refa").addEventListener("click", () => { facute = []; stareCamera(); });
+  $("cam-gata").addEventListener("click", () => {
+    tinta.forEach((loc, i) => { if (facute[i]) locuri[loc] = facute[i]; });
+    inchideCamera();
+    afiseazaLocuri();
+  });
 
   // ---------- 3. rezultatul ----------
-  async function deseneazaFinal() {
-    const c = document.createElement("canvas");
-    const nume = $("nume").value.trim();
-    D.deseneaza(c, sablon, STIL, miri, poze, { ...INFO, al: nume }, 1);
-    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
-    fisier = new File([blob], NUME_FISIER, { type: "image/jpeg" });
+  function arataFisier(blob, nume, eVideo) {
     if (urlRezultat) URL.revokeObjectURL(urlRezultat);
     urlRezultat = URL.createObjectURL(blob);
-    $("rezultat").src = urlRezultat;
+    fisier = new File([blob], nume, { type: blob.type });
+    $("rezultat").hidden = eVideo;
+    $("rezultat-video").hidden = !eVideo;
+    if (eVideo) { $("rezultat-video").src = urlRezultat; $("rezultat-video").play().catch(() => {}); }
+    else $("rezultat").src = urlRezultat;
     $("buton-salveaza").href = urlRezultat;
-    $("buton-salveaza").download = NUME_FISIER;
+    $("buton-salveaza").download = nume;
   }
+  const jpeg = (c) => new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
 
-  async function arataRezultat() {
+  $("buton-gata").addEventListener("click", async () => {
+    if (!pline()) return;
     trimisa = false;
     $("stare").textContent = "";
-    await deseneazaFinal();
-    arata("pas-rezultat");
-    const iesire = $("iesire");
-    iesire.classList.remove("iese"); void iesire.offsetWidth; iesire.classList.add("iese");
-    sus();
-  }
-
-  // numele apare pe poza (la „Doi polaroizi”), deci redesenam cand se schimba
-  let t = null;
-  try { $("nume").value = localStorage.getItem("numeInvitat") || ""; } catch (e) {}
-  $("nume").addEventListener("input", () => {
-    try { localStorage.setItem("numeInvitat", $("nume").value.trim()); } catch (e) {}
-    clearTimeout(t);
-    t = setTimeout(() => { trimisa = false; deseneazaFinal(); }, 400);
+    $("eroare-poze").textContent = "";
+    const tip = S().tip;
+    const btn = $("buton-gata");
+    btn.disabled = true;
+    try {
+      if (tip === "imagine") {
+        const c = document.createElement("canvas");
+        D.deseneaza(c, sablon, STIL, miri, locuri, info(), 1);
+        const b = await jpeg(c);
+        arataFisier(b, `${NUME_FISIER}.jpg`, false);
+        copieMiri = fisier;
+      } else if (tip === "3d") {
+        const m3 = await incarca3d();
+        const c = await m3.imagine({ miri, poze: locuri, stil: STIL, info: info(), latime: 1080 });
+        arataFisier(await jpeg(c), `${NUME_FISIER}.jpg`, false);
+        copieMiri = fisier;
+      } else {
+        const m3 = await incarca3d();
+        if (!m3.tipVideo()) {
+          // telefonul nu poate filma clipul: facem imaginea 3D in locul lui
+          $("stare").textContent = "Telefonul tău nu poate face clipul, așa că ți-am făcut imaginea 3D.";
+          const c = await m3.imagine({ miri, poze: locuri, stil: STIL, info: info(), latime: 1080 });
+          arataFisier(await jpeg(c), `${NUME_FISIER}.jpg`, false);
+          copieMiri = fisier;
+        } else {
+          arata("pas-rezultat");
+          $("lucru").hidden = false;
+          $("aparat").hidden = true;
+          sus();
+          const r = await m3.clip({ miri, poze: locuri, stil: STIL, info: info() }, (p) => { $("lucru-bara").style.width = `${Math.round(p * 100)}%`; });
+          $("lucru").hidden = true;
+          $("aparat").hidden = false;
+          arataFisier(r.video, `${NUME_FISIER}.${r.ext}`, true);
+          copieMiri = CU_VIDEO ? fisier : new File([await jpeg(r.ultim)], `${NUME_FISIER}.jpg`, { type: "image/jpeg" });
+        }
+      }
+      arata("pas-rezultat");
+      const iesire = $("iesire");
+      iesire.classList.remove("iese"); void iesire.offsetWidth; iesire.classList.add("iese");
+      sus();
+    } catch (err) {
+      console.error(err);
+      $("lucru").hidden = true;
+      $("aparat").hidden = false;
+      arata("pas-poze");
+      $("eroare-poze").textContent = "Nu a mers. Încearcă din nou sau alege alt model.";
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   async function trimiteMirilor() {
-    if (trimisa || !$("trimite-miri").checked || !fisier) return;
+    if (trimisa || !$("trimite-miri").checked || !copieMiri) return;
     trimisa = true;
     const fd = new FormData();
     fd.append("nume", $("nume").value.trim());
-    fd.append("poza", fisier, "cabina.jpg");
+    fd.append("poza", copieMiri, copieMiri.name);
     try {
       const r = await fetch(`/api/cabina/${encodeURIComponent(SLUG)}`, { method: "POST", body: fd });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "");
-      $("stare").textContent = <%- JSON.stringify(`Am trimis o copie lui ${miri}.`) %>;
+      $("stare").textContent = TX.copieTrimisa;
     } catch (e) {
       trimisa = false;
       $("stare").textContent = e.message || "Copia pentru miri nu a plecat. Încearcă din nou.";
     }
   }
-
   const poateTrimite = () => {
     try { return !!(navigator.canShare && fisier && navigator.canShare({ files: [fisier] })); } catch (e) { return false; }
   };
-
   $("buton-story").addEventListener("click", async () => {
     if (!fisier) return;
     if (poateTrimite()) {
-      // share-ul trebuie pornit direct din apasare, copia pentru miri pleaca dupa
       const p = navigator.share({ files: [fisier] }).catch(() => {});
       trimiteMirilor();
       await p;
     } else {
       $("buton-salveaza").click();
-      $("stare").textContent = "Am salvat imaginea. Deschide Instagram sau Facebook și pune-o în story din galerie.";
+      $("stare").textContent = "Am salvat-o. Deschide Instagram sau Facebook și pune-o în story din galerie.";
     }
   });
   $("buton-salveaza").addEventListener("click", () => { trimiteMirilor(); });
-
   $("buton-alta").addEventListener("click", () => {
     trimiteMirilor();
-    poze = [];
+    locuri = [];
+    $("rezultat-video").pause();
     arata("pas-sablon");
     sus();
   });
-
-  if (!poateTrimite() && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
-    $("buton-story").textContent = "Descarcă imaginea";
-  }
+  if (!/Android|iPhone|iPad/i.test(navigator.userAgent) && !navigator.canShare) $("buton-story").textContent = "Descarcă";
 
   pregatesteSabloane();
 })();

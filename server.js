@@ -24,6 +24,11 @@ const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.static(path.join(__dirname, "public")));
+// biblioteca 3D pentru cabina (se incarca doar la modelele 3D)
+app.get("/vendor/three.module.min.js", (req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=604800");
+  res.type("application/javascript").sendFile(path.join(__dirname, "node_modules/three/build/three.module.min.js"));
+});
 app.use(express.urlencoded({ extended: true }));
 
 app.use(express.json({ limit: "100kb" }));
@@ -122,6 +127,7 @@ app.get("/u/:slug", async (req, res) => {
       return res.status(404).send("Acest link nu mai este valabil.");
     }
     const settings = await getSettings();
+    res.setHeader("Cache-Control", "no-store");
     res.render("upload", { event, settings });
   } catch (err) {
     console.error(err);
@@ -675,6 +681,7 @@ app.get("/cabina/:slug", async (req, res) => {
     if (!event) return res.status(404).send("Acest link nu mai este valabil.");
     if (!cabinaDeschisa(event)) return res.redirect(`/u/${event.slug}`);
     const settings = await getSettings();
+    res.setHeader("Cache-Control", "no-store");
     res.render("cabina", { event, settings });
   } catch (err) {
     console.error(err);
@@ -685,7 +692,7 @@ app.get("/cabina/:slug", async (req, res) => {
 // Imaginea facuta in cabina ajunge si la miri, langa celelalte poze.
 const cabinaUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 6 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 40 * 1024 * 1024, files: 1 },
 });
 app.post("/api/cabina/:slug", (req, res) => {
   cabinaUpload.single("poza")(req, res, async (err) => {
@@ -693,15 +700,21 @@ app.post("/api/cabina/:slug", (req, res) => {
       if (err) return res.status(400).json({ ok: false, error: "Imaginea e prea mare." });
       const event = await eventPublic(req.params.slug);
       if (!cabinaDeschisa(event)) return res.status(404).json({ ok: false, error: "Linkul nu mai este valabil." });
-      if (!req.file || req.file.mimetype !== "image/jpeg") return res.status(400).json({ ok: false, error: "Nu a ajuns imaginea." });
-      const greseala = await checkFiles(event, [{ name: "cabina.jpg", type: "image/jpeg", size: req.file.size }]);
+      // o imagine (JPG) sau clipul animat (MP4 sau WebM, doar la nuntile cu filmari)
+      const tipuri = { "image/jpeg": ["foto", "cabina.jpg"], "video/mp4": ["video", "cabina.mp4"], "video/webm": ["video", "cabina.webm"] };
+      const tip = req.file && tipuri[req.file.mimetype];
+      if (!tip) return res.status(400).json({ ok: false, error: "Nu a ajuns imaginea." });
+      const [kind, numeOriginal] = tip;
+      if (kind === "foto" && req.file.size > 8 * 1024 * 1024) return res.status(400).json({ ok: false, error: "Imaginea e prea mare." });
+      const greseala = await checkFiles(event, [{ name: numeOriginal, type: req.file.mimetype, size: req.file.size }]);
       if (greseala) return res.status(400).json({ ok: false, error: greseala });
-      const filename = safeFilename(req.body.nume || "cabina", "cabina.jpg", "foto");
-      await digi.saveFile(digi.eventFolders(event).foto, filename, req.file.buffer);
+      const filename = safeFilename(req.body.nume || "cabina", numeOriginal, kind);
+      const folders = digi.eventFolders(event);
+      await digi.saveFile(kind === "video" ? folders.video : folders.foto, filename, req.file.buffer);
       galerieCache.delete(event.slug);
       usageCache.delete(event.slug);
       res.json({ ok: true });
-      miniatura(event, filename).catch((e) => console.error("Miniatura cabina:", e.message));
+      if (kind === "foto") miniatura(event, filename).catch((e) => console.error("Miniatura cabina:", e.message));
     } catch (e) {
       console.error("Eroare /api/cabina:", e);
       if (!res.headersSent) res.status(500).json({ ok: false, error: "Nu am putut trimite imaginea." });

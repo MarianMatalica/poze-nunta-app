@@ -15,12 +15,44 @@
   const font = (f, m) => f.replace("{m}", m);
 
   // Sabloanele: cate poze cere fiecare de la invitat
+  // tip: imagine (desen 2D), 3d (imagine din scena 3D), clip (video din scena 3D)
   const SABLOANE = {
-    fasie: { nume: "Fâșie de cabină", poze: 3 },
-    polaroid: { nume: "Polaroid lipit", poze: 1 },
-    doi: { nume: "Doi polaroizi", poze: 1 },
-    grila: { nume: "Patru poze", poze: 3 },
+    fasie: { nume: "Fâșie de cabină", poze: 3, tip: "imagine", grup: "Clasice" },
+    polaroid: { nume: "Polaroid lipit", poze: 1, tip: "imagine", grup: "Clasice" },
+    doi: { nume: "Doi polaroizi", poze: 1, tip: "imagine", grup: "Clasice" },
+    grila: { nume: "Patru poze", poze: 3, tip: "imagine", grup: "Clasice" },
+    film: { nume: "Film 35 mm", poze: 3, tip: "imagine", grup: "Moderne" },
+    revista: { nume: "Copertă de revistă", poze: 1, tip: "imagine", grup: "Moderne" },
+    bilet: { nume: "Bilet de îmbarcare", poze: 1, tip: "imagine", grup: "Moderne", masa: true },
+    colaj: { nume: "Colaj cu hârtie ruptă", poze: 1, tip: "imagine", grup: "Moderne" },
+    spatiu: { nume: "Poze în spațiu", poze: 3, tip: "3d", grup: "3D" },
+    clip: { nume: "Clip animat", poze: 3, tip: "clip", grup: "3D" },
   };
+
+  // numar pseudo-aleator, acelasi la fiecare desen (ca marginile rupte sa nu se schimbe)
+  function aleator(samanta) {
+    let x = samanta || 1;
+    return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; };
+  }
+
+  // contur rupt in jurul unui dreptunghi
+  function rupt(ctx, x, y, w, h, samanta, adanc = 14) {
+    const r = aleator(samanta);
+    const pas = 18;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let i = pas; i < w; i += pas) ctx.lineTo(x + i, y + (r() - 0.3) * adanc);
+    ctx.lineTo(x + w, y);
+    for (let i = pas; i < h; i += pas) ctx.lineTo(x + w + (r() - 0.3) * adanc, y + i);
+    ctx.lineTo(x + w, y + h);
+    for (let i = w - pas; i > 0; i -= pas) ctx.lineTo(x + i, y + h + (r() - 0.3) * adanc);
+    ctx.lineTo(x, y + h);
+    for (let i = h - pas; i > 0; i -= pas) ctx.lineTo(x + (r() - 0.3) * adanc, y + i);
+    ctx.closePath();
+  }
+
+  // initialele mirilor, pentru „zborul” de pe bilet
+  const initiale = (info) => (info.miri || "").split("&").map((x) => x.trim().charAt(0)).join("").toUpperCase();
 
   // Poza taiata ca sa umple dreptunghiul; fy = unde cade centrul pe verticala (fetele sunt de obicei sus)
   function acopera(ctx, img, x, y, w, h, fy = 0.4) {
@@ -177,6 +209,228 @@
     },
   };
 
+  Object.assign(SABLON_DESEN, {
+    film(ctx, st, miri, poze, info) {
+      // banda de negativ, aproape verticala, cu gauri pe margini
+      const fond = "#141414";
+      ctx.fillStyle = fond;
+      ctx.fillRect(0, 0, W, H);
+      const portocaliu = "#e8a33c";
+      const fw = 440, fh = 330, g = 34, banda = 600;
+      const cadre = [miri, poze[0], poze[1], poze[2]];
+      const lung = 2600;
+      rotit(ctx, W / 2, 800, -7, () => {
+        ctx.save();
+        umbra(ctx, 1.4);
+        ctx.fillStyle = "#2a1f16";
+        ctx.fillRect(-banda / 2, -lung / 2, banda, lung);
+        faraUmbra(ctx);
+        ctx.fillStyle = fond;
+        for (let y = -lung / 2 + 14; y < lung / 2; y += 46) {
+          ctx.beginPath(); ctx.roundRect(-banda / 2 + 18, y, 34, 26, 5); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(banda / 2 - 52, y, 34, 26, 5); ctx.fill();
+        }
+        const y0 = -(cadre.length * (fh + g) - g) / 2;
+        ctx.textAlign = "left";
+        cadre.forEach((img, i) => {
+          const y = y0 + i * (fh + g);
+          loc(ctx, img, -fw / 2, y, fw, fh, { ...st, gol: "#3a3029", slab: "#b59a7a" });
+          ctx.save();
+          ctx.translate(banda / 2 - 62, y + fh);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = portocaliu;
+          ctx.font = font(SANS, 20);
+          ctx.fillText(`${i + 1}A  ▸`, 0, 0);
+          ctx.restore();
+        });
+        ctx.save();
+        ctx.translate(-banda / 2 + 70, y0 - 10);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = portocaliu;
+        ctx.font = font(SANS, 20);
+        ctx.fillText(`${info.miri.toUpperCase()}  ·  ${info.data.toUpperCase()}`, 0, 0);
+        ctx.restore();
+        ctx.restore();
+      });
+      ctx.fillStyle = "rgba(20,20,20,0.85)";
+      ctx.fillRect(0, 1560, W, 360);
+      textCentrat(ctx, info.miri, W / 2, 1690, st.titlu, 92, 940, "#f5efe6");
+      textCentrat(ctx, info.al ? `${info.al} · ${info.data}` : `${info.data} · ${info.site}`, W / 2, 1760, SANS, 28, 940, "#b9ad9c");
+    },
+
+    revista(ctx, st, miri, poze, info) {
+      ctx.fillStyle = st.fond;
+      ctx.fillRect(0, 0, W, H);
+      if (poze[0]) acopera(ctx, poze[0], 0, 0, W, H, 0.4); else loc(ctx, null, 0, 0, W, H, st);
+      // umbre sus si jos, ca scrisul sa se citeasca peste orice poza
+      let gr = ctx.createLinearGradient(0, 0, 0, 760);
+      gr.addColorStop(0, "rgba(0,0,0,0.55)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 760);
+      gr = ctx.createLinearGradient(0, H - 900, 0, H);
+      gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.65)");
+      ctx.fillStyle = gr; ctx.fillRect(0, H - 900, W, 900);
+      // titlul revistei: numele mirilor, cat de mare incape
+      ctx.textAlign = "left";
+      let m = 190;
+      ctx.font = font(st.titlu, m);
+      while (ctx.measureText(info.miri).width > W - 120 && m > 60) { m -= 4; ctx.font = font(st.titlu, m); }
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(info.miri, 60, 260 + m * 0.8);
+      ctx.font = font(SANS, 30);
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fillText(`EDIȚIE SPECIALĂ  ·  ${info.data.toUpperCase()}`, 64, 300 + m * 0.8 + 20);
+      // mirii, in colt, ca o poza lipita pe coperta
+      rotit(ctx, 800, 1290, 4, () => {
+        ctx.save();
+        umbra(ctx);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(-170, -215, 340, 430);
+        faraUmbra(ctx);
+        loc(ctx, miri, -156, -201, 312, 402, st);
+        ctx.restore();
+      });
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#fff";
+      ctx.font = font(SANS, 26);
+      ctx.fillText("ÎN ACEST NUMĂR", 64, 1250);
+      ctx.font = font(st.titlu, 62);
+      const rand = info.al ? `Invitatul serii: ${info.al}` : info.amFost || "Am fost și noi";
+      const cuvinte = rand.split(" ");
+      let linie = "", y = 1330;
+      for (const c of cuvinte) {
+        const t = linie ? `${linie} ${c}` : c;
+        if (ctx.measureText(t).width > 560 && linie) { ctx.fillText(linie, 64, y); linie = c; y += 70; } else linie = t;
+      }
+      ctx.fillText(linie, 64, y);
+      ctx.font = font(SANS, 24);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fillText(info.site, 64, y + 56);
+    },
+
+    bilet(ctx, st, miri, poze, info) {
+      ctx.fillStyle = st.fond;
+      ctx.fillRect(0, 0, W, H);
+      const w = 880, h = 1300, x = (W - w) / 2, y = 290, r = 36;
+      const taietura = y + 780;
+      ctx.save();
+      umbra(ctx, 1.2);
+      ctx.fillStyle = st.hartie;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+      faraUmbra(ctx);
+      // crestaturile de la linia de rupere
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath(); ctx.arc(x, taietura, 34, 0, Math.PI * 2); ctx.arc(x + w, taietura, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = st.fond;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+      // poza invitatului
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x + 36, y + 36, w - 72, 600, 20); ctx.clip();
+      loc(ctx, poze[0], x + 36, y + 36, w - 72, 600, st);
+      ctx.restore();
+      // mirii, intr-un cerc peste colt
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x + w - 120, y + 620, 96, 0, Math.PI * 2);
+      ctx.fillStyle = st.hartie; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + w - 120, y + 620, 84, 0, Math.PI * 2); ctx.clip();
+      loc(ctx, miri, x + w - 204, y + 536, 168, 168, st);
+      ctx.restore();
+      ctx.textAlign = "left";
+      ctx.fillStyle = st.slab; ctx.font = font(SANS, 22);
+      ctx.fillText("ÎMBARCARE PENTRU NUNTA", x + 50, y + 690);
+      ctx.fillStyle = st.accent;
+      let m = 64; ctx.font = font(st.titlu, m);
+      while (ctx.measureText(info.miri).width > w - 330 && m > 30) { m -= 2; ctx.font = font(st.titlu, m); }
+      ctx.fillText(info.miri, x + 50, y + 690 + m);
+      // linia punctata
+      ctx.strokeStyle = st.slab; ctx.lineWidth = 3; ctx.setLineDash([14, 12]);
+      ctx.beginPath(); ctx.moveTo(x + 50, taietura); ctx.lineTo(x + w - 50, taietura); ctx.stroke();
+      ctx.setLineDash([]);
+      const camp = (eticheta, valoare, cx, cy, maxW) => {
+        ctx.fillStyle = st.slab; ctx.font = font(SANS, 21); ctx.fillText(eticheta, cx, cy);
+        ctx.fillStyle = st.text; let mm = 40; ctx.font = font(SANS.replace("400", "600"), mm);
+        while (ctx.measureText(valoare).width > maxW && mm > 20) { mm -= 2; ctx.font = font(SANS.replace("400", "600"), mm); }
+        ctx.fillText(valoare, cx, cy + 48);
+      };
+      const cy = taietura + 80;
+      camp("PASAGER", info.al || "Invitat", x + 50, cy, 460);
+      camp("MASA", info.masa || "—", x + 560, cy, 130);
+      camp("ZBOR", `${initiale(info)} ${(info.dataScurta || "").replace(/\./g, "")}`.trim(), x + 720, cy, 130);
+      camp("DATA", info.data, x + 50, cy + 130, 460);
+      camp("POARTA", "Ringul de dans", x + 560, cy + 130, 290);
+      // cod de bare
+      const rr = aleator(7);
+      let bx = x + 50;
+      ctx.fillStyle = st.text;
+      while (bx < x + w - 50) { const bw = 2 + Math.floor(rr() * 7); ctx.fillRect(bx, y + h - 120, bw, 70); bx += bw + 3 + Math.floor(rr() * 6); }
+      ctx.fillStyle = st.slab; ctx.font = font(SANS, 18); ctx.textAlign = "right";
+      ctx.fillText(info.site, x + w - 50, y + h - 30);
+    },
+
+    colaj(ctx, st, miri, poze, info) {
+      ctx.fillStyle = st.fond;
+      ctx.fillRect(0, 0, W, H);
+      // fir de hartie
+      const rr = aleator(3);
+      ctx.fillStyle = "rgba(0,0,0,0.025)";
+      for (let i = 0; i < 1400; i++) ctx.fillRect(rr() * W, rr() * H, 2, 2);
+      const bucata = (img, cx, cy, w, h, grade, samanta) => rotit(ctx, cx, cy, grade, () => {
+        ctx.save();
+        umbra(ctx, 0.8);
+        ctx.fillStyle = "#fbfaf6";
+        rupt(ctx, -w / 2 - 22, -h / 2 - 22, w + 44, h + 44, samanta, 16);
+        ctx.fill();
+        faraUmbra(ctx);
+        rupt(ctx, -w / 2, -h / 2, w, h, samanta + 11, 10);
+        ctx.clip();
+        loc(ctx, img, -w / 2 - 10, -h / 2 - 10, w + 20, h + 20, st);
+        ctx.restore();
+      });
+      bucata(miri, 400, 640, 560, 660, -5, 21);
+      bucata(poze[0], 650, 1160, 600, 700, 4, 42);
+      banda(ctx, 300, 300, 230, 62, -18);
+      banda(ctx, 830, 820, 230, 62, 24);
+      banda(ctx, 470, 1500, 200, 56, -8);
+      ctx.save();
+      ctx.translate(250, 1060); ctx.rotate((-7 * Math.PI) / 180);
+      const scris = info.al ? `${info.al} a fost aici` : info.amFost || "Am fost și noi";
+      textCentrat(ctx, scris, 0, 0, SCRIS, 72, 420, st.accent);
+      ctx.restore();
+      textCentrat(ctx, info.miri, W / 2, 1640, st.titlu, 50, 900, st.peFond);
+      textCentrat(ctx, `${info.data} · ${info.site}`, W / 2, 1690, SANS, 24, 900, st.slab);
+    },
+  });
+
+  // Miniaturile modelelor 3D, la alegere (scena adevarata se incarca doar dupa ce e ales modelul)
+  function schita3d(ctx, st, miri, poze, info, cuPlay) {
+    const gr = ctx.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, st.fond); gr.addColorStop(1, st.gol);
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    const cadre = [[miri, 330, 560, 0.18, -4], [poze[0], 740, 690, -0.2, 4], [poze[1], 340, 1060, 0.16, 3], [poze[2], 730, 1140, -0.14, -3]];
+    cadre.forEach(([img, cx, cy, sk, gr2]) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((gr2 * Math.PI) / 180);
+      ctx.transform(1, sk * 0.5, 0, 1, 0, 0);
+      umbra(ctx, 1.3);
+      ctx.fillStyle = st.hartie;
+      ctx.fillRect(-200, -260, 400, 520);
+      faraUmbra(ctx);
+      loc(ctx, img, -186, -246, 372, 492, st);
+      ctx.restore();
+    });
+    textCentrat(ctx, info.miri, W / 2, 1480, st.titlu, 84, 940, st.peFond === "#f5f2ec" ? st.peFond : st.accent);
+    if (cuPlay) {
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.beginPath(); ctx.arc(W / 2, 880, 120, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.moveTo(W / 2 - 38, 820); ctx.lineTo(W / 2 - 38, 940); ctx.lineTo(W / 2 + 62, 880); ctx.closePath(); ctx.fill();
+    }
+  }
+  SABLON_DESEN.spatiu = (ctx, st, miri, poze, info) => schita3d(ctx, st, miri, poze, info, false);
+  SABLON_DESEN.clip = (ctx, st, miri, poze, info) => schita3d(ctx, st, miri, poze, info, true);
+
   // scara: 1 = imaginea mare (1080 x 1920); 0.25 pentru miniaturile de alegere
   function deseneaza(canvas, sablon, stil, miri, poze, info, scara = 1) {
     canvas.width = Math.round(W * scara);
@@ -184,7 +438,8 @@
     const ctx = canvas.getContext("2d");
     ctx.save();
     ctx.scale(scara, scara);
-    SABLON_DESEN[sablon](ctx, STILURI[stil] || STILURI.verde, miri, poze || [], info);
+    const desen = SABLON_DESEN[sablon];
+    if (desen) desen(ctx, STILURI[stil] || STILURI.verde, miri, poze || [], info);
     ctx.restore();
   }
 
@@ -197,5 +452,5 @@
     }
   }
 
-  window.CabinaDesen = { W, H, SABLOANE, STILURI, deseneaza, incarcaFonturi };
+  window.CabinaDesen = { W, H, SABLOANE, STILURI, deseneaza, incarcaFonturi, acopera, loc, textCentrat, font, SANS, SCRIS };
 })();

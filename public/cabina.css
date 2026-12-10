@@ -20,8 +20,29 @@
 
 .surse { display: grid; gap: 12px; margin: 8px 0 12px; }
 .surse .buton { width: 100%; text-align: center; }
-#buton-galerie { position: relative; overflow: hidden; display: block; cursor: pointer; }
-#buton-galerie input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.grup-titlu { font-family: var(--sans, inherit); font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-slab); margin: 26px 0 10px; }
+.grup-titlu:first-child { margin-top: 0; }
+.sub-pas { text-align: center; color: var(--text-slab); margin: -6px 0 16px; }
+
+/* locurile pentru poze: fiecare primeste o singura poza */
+.locuri { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; max-width: 360px; margin: 0 auto 14px; }
+.loc { position: relative; }
+.loc-buton { width: 100%; aspect-ratio: 3 / 4; display: grid; place-content: center; gap: 2px; padding: 0; border: 2px dashed var(--linie); border-radius: 6px; background: var(--hartie); color: var(--text-slab); font: inherit; cursor: pointer; overflow: hidden; }
+.loc-buton span { font-size: 34px; line-height: 1; color: var(--visiniu); }
+.loc-buton small { font-size: 14px; }
+.loc.plin .loc-buton { border-style: solid; border-color: transparent; }
+.loc-buton canvas { width: 100%; height: 100%; display: block; object-fit: cover; }
+.loc-scoate { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--text); color: #fff; font-size: 14px; cursor: pointer; }
+.locuri:has(.loc:only-child) { max-width: 180px; }
+
+.previzualizare { position: relative; width: 150px; margin: 6px auto 18px; }
+.previzualizare canvas { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,0.15); background: var(--panou); }
+.incarca { position: absolute; inset: auto 0 8px; text-align: center; font-size: 12px; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+#buton-gata { width: 100%; margin-top: 6px; }
+
+.lucru { text-align: center; padding: 40px 0; }
+.lucru .bara { height: 8px; background: var(--panou); border-radius: 4px; overflow: hidden; max-width: 300px; margin: 14px auto 0; }
+.lucru .bara div { height: 100%; width: 0; background: var(--visiniu); transition: width 0.2s; }
 .link { background: none; border: 0; padding: 8px 0; font: inherit; color: var(--visiniu); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 #alt-sablon { display: block; margin: 8px auto 0; }
 
@@ -29,8 +50,9 @@
 .aparat { position: relative; margin: 0 auto 26px; max-width: 340px; padding-top: 14px; }
 .fanta { position: absolute; top: 0; left: -14px; right: -14px; height: 18px; background: var(--text); border-radius: 9px; z-index: 2; }
 .iesire { position: relative; overflow: hidden; border-radius: 2px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); }
+.iesire video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: var(--panou); }
 .iesire img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: var(--panou); }
-.iesire.iese img { animation: iese 2.4s cubic-bezier(.3,.7,.3,1) both; }
+.iesire.iese img, .iesire.iese video { animation: iese 2.4s cubic-bezier(.3,.7,.3,1) both; }
 @keyframes iese { from { transform: translateY(-100%); } to { transform: none; } }
 
 .actiuni-rez { display: grid; gap: 12px; margin-top: 18px; }
