@@ -34,6 +34,9 @@
     <input type="hidden" name="confirmare" value="sterge" />
     <p class="slab">A rămas ceva în folderul nunții pe Digi? <button class="buton contur mic" type="submit">Șterge din nou</button></p>
   </form>
+  <form method="POST" action="/admin/events/<%= event.slug %>/scoate" onsubmit="return confirm('Scot definitiv nunta din arhivă? Jurnalul nu mai poate fi recuperat.')">
+    <p class="slab">Nu mai ai nevoie de jurnal? <button class="buton contur mic" type="submit">Scoate din arhivă</button></p>
+  </form>
 </section>
 <% } else { %>
 
@@ -166,10 +169,11 @@
       <label class="bifa"><input type="checkbox" name="allowVideo" <%= event.allowVideo ? "checked" : "" %> /> Primește și video</label>
       <label class="c"><span>Mărime maximă video</span><input type="number" name="maxVideoMB" value="<%= event.maxVideoMB || 500 %>" min="50" step="50" /><small>MB pe un fișier</small></label>
       <label class="c"><span>Limită de spațiu</span><input type="number" name="quotaGB" value="<%= event.quotaGB || "" %>" min="1" step="1" placeholder="fără limită" /><small>GB pentru tot evenimentul</small></label>
-      <div class="c perioada"><span>Server pornit tot timpul</span>
-        <p><%= zi(event.data) %> și <%= zi(perioada.ziuaUrmatoare) %>, toată ziua</p>
-        <small>Se ia din data nunții. În zilele astea pagina invitaților se deschide imediat; în rest merge, dar prima deschidere durează cam 50 de secunde.</small>
-      </div>
+      <label class="c perioada"><span>Server pornit tot timpul până pe</span>
+        <input type="date" name="treazPana" value="<%= perioada.ultimaZi %>" min="<%= perioada.ziuaUrmatoare %>" max="<%= perioada.maxZi %>" />
+        <p><%= perioada.ultimaZi === perioada.ziuaUrmatoare ? `${zi(event.data)} și ${zi(perioada.ziuaUrmatoare)}, toată ziua` : `de pe ${zi(event.data)} până pe ${zi(perioada.ultimaZi)} inclusiv` %></p>
+        <small>Implicit ziua nunții și ziua de după. Poți prelungi cel mult 30 de zile după nuntă. În zilele astea pagina invitaților și a mirilor se deschide imediat; în rest merge, dar prima deschidere durează cam 50 de secunde. Prelungește din timp: o schimbare făcută în ultima zi poate prinde abia după câteva ore.</small>
+      </label>
     </div>
     <div class="actiuni"><button class="buton" type="submit">Salvează</button></div>
   </form>
@@ -183,7 +187,7 @@
   <% } else { %>
     <p class="avertisment">Mirii n-au descărcat încă arhiva completă de pe pagina lor. Dacă le-ai dat materialele altfel, poți șterge liniștit.</p>
   <% } %>
-  <form method="POST" action="/admin/events/<%= event.slug %>/sterge" onsubmit="return confirm('Șterg definitiv de pe Digi tot ce e la <%= event.mireasa %> & <%= event.mire %>?')">
+  <form method="POST" action="/admin/events/<%= event.slug %>/sterge" onsubmit="return confirm('Șterg definitiv de pe Digi tot ce e la nunta asta?')">
     <label class="c"><span>Scrie <strong>sterge</strong> ca să confirmi</span>
       <input type="text" name="confirmare" autocomplete="off" required pattern="[Ss]terge" />
     </label>

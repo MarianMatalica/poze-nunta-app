@@ -307,10 +307,14 @@ async function rezumat(event) {
 }
 
 // Serverul e treaz in ziua nuntii si a doua zi (de la 00:00 la 24:00, ora Romaniei).
-function perioadaImplicita(data) {
-  const d = new Date(`${data}T12:00:00Z`);
-  const zi = (n) => new Date(d.getTime() + n * 24 * 3600 * 1000).toISOString().slice(0, 10);
-  return { activDe: `${zi(0)}T00:00`, activPana: `${zi(2)}T00:00`, ziuaUrmatoare: zi(1) };
+// Ultima zi se poate prelungi din setarile nuntii (treazPana), cel mult 30 de zile dupa nunta.
+const PRELUNGIRE_MAX = 30;
+function ziDupa(data, n) {
+  return new Date(new Date(`${data}T12:00:00Z`).getTime() + n * 24 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function perioadaImplicita(data, treazPana) {
+  const ultima = /^\d{4}-\d{2}-\d{2}$/.test(treazPana || "") && treazPana > data ? treazPana : ziDupa(data, 1);
+  return { activDe: `${data}T00:00`, activPana: `${ziDupa(ultima, 1)}T00:00`, ziuaUrmatoare: ziDupa(data, 1), ultimaZi: ultima, maxZi: ziDupa(data, PRELUNGIRE_MAX) };
 }
 
 // Linkurile date invitatilor si mirilor trec prin pagina de asteptare (daca e setata),
@@ -336,7 +340,7 @@ app.get("/admin", async (req, res) => {
     const active = events.filter((e) => !e.arhivat);
     const arhivate = events.filter((e) => e.arhivat).sort((a, b) => String(b.arhivat.la).localeCompare(String(a.arhivat.la)));
     const rezumate = await Promise.all(active.map((ev) => rezumat(ev).catch(() => null)));
-    res.render("admin", { events: active, rezumate, arhivate, marime, arhivatAcum: req.query.arhivat === "1", baseUrl: BASE_URL });
+    res.render("admin", { events: active, rezumate, arhivate, marime, arhivatAcum: req.query.arhivat === "1", scosAcum: req.query.scos === "1", baseUrl: BASE_URL });
   } catch (err) {
     eroareAdmin(res, err, "citi evenimentele de pe Digi Storage");
   }
@@ -369,7 +373,7 @@ app.get("/admin/events/:slug", async (req, res) => {
       baseUrl: BASE_URL,
       linkInvitati: linkPublic(settings, `u/${event.slug}`),
       linkMiri: linkPublic(settings, `miri/${event.slug}?k=${event.cheieMiri}`),
-      perioada: perioadaImplicita(event.data),
+      perioada: perioadaImplicita(event.data, event.treazPana),
       salvat: req.query.salvat === "1",
       curatat: req.query.curatat === "1",
       marime,
@@ -388,6 +392,15 @@ app.post("/admin/events/:slug", async (req, res) => {
       quotaGB: Number(b.quotaGB) > 0 ? Number(b.quotaGB) : null,
       indemn: String(b.indemn || "").trim().slice(0, 400),
     };
+    // pana cand sta serverul treaz: gol sau ziua de dupa nunta = implicit
+    const ev0 = await digi.getEvent(req.params.slug);
+    if (!ev0) return res.status(404).send("Nu exista.");
+    const tp = String(b.treazPana || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(tp) && tp > ziDupa(ev0.data, 1)) {
+      patch.treazPana = tp > ziDupa(ev0.data, PRELUNGIRE_MAX) ? ziDupa(ev0.data, PRELUNGIRE_MAX) : tp;
+    } else {
+      patch.treazPana = null;
+    }
     const ev = await digi.updateEvent(req.params.slug, patch);
     if (!ev) return res.status(404).send("Nu exista.");
     res.redirect(`/admin/events/${ev.slug}?salvat=1`);
@@ -494,6 +507,19 @@ app.post("/admin/events/:slug/sterge", async (req, res) => {
     res.redirect("/admin?arhivat=1#arhivate");
   } catch (err) {
     eroareAdmin(res, err, "șterge materialele de pe Digi");
+  }
+});
+
+// Scoate o nunta din lista de arhivate (jurnalul ei dispare definitiv).
+app.post("/admin/events/:slug/scoate", async (req, res) => {
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event) return res.redirect("/admin#arhivate");
+    if (!event.arhivat) return res.status(400).send("Se pot scoate doar nunțile arhivate. Șterge întâi materialele de pe Digi.");
+    await digi.removeEvent(event.slug);
+    res.redirect("/admin?scos=1#arhivate");
+  } catch (err) {
+    eroareAdmin(res, err, "scoate nunta din arhivă");
   }
 });
 
@@ -940,7 +966,7 @@ app.get("/api/perioade", async (req, res) => {
     const perioade = (await digi.loadEvents())
       .filter((ev) => !ev.arhivat)
       .map((ev) => {
-        const p = perioadaImplicita(ev.data);
+        const p = perioadaImplicita(ev.data, ev.treazPana);
         return { de: bucurestiLaUtc(p.activDe), pana: bucurestiLaUtc(p.activPana) };
       })
       .filter((p) => p.de && p.pana && p.pana > acum && p.pana > p.de)
