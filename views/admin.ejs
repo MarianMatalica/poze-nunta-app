@@ -35,16 +35,16 @@
     <% events.forEach((ev, i) => { const r = rezumate[i]; %>
       <tr>
         <td class="cuplu"><a href="/admin/events/<%= ev.slug %>"><%= ev.mireasa %> &amp; <%= ev.mire %></a></td>
-        <td class="nr"><%= dataScurta(ev.data) %></td>
+        <td class="nr" data-l="Data"><%= dataScurta(ev.data) %></td>
         <% if (r) { %>
-          <td class="nr"><%= r.foto %></td>
-          <td class="nr"><%= ev.allowVideo || r.video ? r.video : "—" %></td>
-          <td class="nr"><%= r.mesaje %></td>
-          <td class="nr"><%= r.marime %><% if (ev.quotaGB) { %> <span class="slab">din <%= ev.quotaGB %> GB</span><% } %></td>
+          <td class="nr" data-l="Poze"><%= r.foto %></td>
+          <td class="nr" data-l="Video"><%= ev.allowVideo || r.video ? r.video : "—" %></td>
+          <td class="nr" data-l="Mesaje"><%= r.mesaje %></td>
+          <td class="nr" data-l="Spațiu"><%= r.marime %><% if (ev.quotaGB) { %> <span class="slab">din <%= ev.quotaGB %> GB</span><% } %></td>
         <% } else { %>
           <td colspan="4" class="slab">nu am putut citi folderele</td>
         <% } %>
-        <td class="<%= (ev.descarcari || {}).tot ? "" : "slab" %>"><%= descarcat(ev) %></td>
+        <td class="<%= (ev.descarcari || {}).tot ? "" : "slab" %>" data-l="Descărcat de miri"><%= descarcat(ev) %></td>
       </tr>
     <% }) %>
     </tbody>
@@ -62,10 +62,10 @@
     <% arhivate.forEach((ev) => { const a = ev.arhivat; %>
       <tr>
         <td class="cuplu"><a href="/admin/events/<%= ev.slug %>"><%= ev.mireasa %> &amp; <%= ev.mire %></a></td>
-        <td class="nr"><%= dataScurta(ev.data) %></td>
-        <td class="nr"><%= ziIso(a.la) %></td>
-        <td><%= a.foto %> poze, <%= a.video %> filmări, <%= a.mesaje %> mesaje <span class="slab">(<%= marime(a.bytes) %>, de la <%= a.invitati %> invitați)</span></td>
-        <td class="<%= (ev.descarcari || {}).tot ? "" : "slab" %>"><%= descarcat(ev) %></td>
+        <td class="nr" data-l="Nunta"><%= dataScurta(ev.data) %></td>
+        <td class="nr" data-l="Șters pe"><%= ziIso(a.la) %></td>
+        <td data-l="Ce era pe Digi"><%= a.foto %> poze, <%= a.video %> filmări, <%= a.mesaje %> mesaje <span class="slab">(<%= marime(a.bytes) %>, de la <%= a.invitati %> invitați)</span></td>
+        <td class="<%= (ev.descarcari || {}).tot ? "" : "slab" %>" data-l="Descărcat de miri"><%= descarcat(ev) %></td>
         <td>
           <form method="POST" action="/admin/events/<%= ev.slug %>/scoate" onsubmit="return confirm('Scot definitiv nunta asta din arhivă? Jurnalul nu mai poate fi recuperat.')">
             <button class="buton contur mic" type="submit">Scoate din listă</button>

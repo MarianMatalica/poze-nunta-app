@@ -1,8 +1,8 @@
 <%- include("_antet", { titlu: "Setări", sectiune: "setari" }) %>
 <h1>Setări</h1>
-<p class="sub">Textele de mai jos apar pe pagina invitaților, la toate evenimentele.</p>
+<p class="sub">Ce scrii aici apare la toate evenimentele.</p>
 
-<% if (salvat) { %><p class="salvat">Am salvat setările. Se văd pe pagina invitaților în cel mult un minut.</p><% } %>
+<% if (salvat) { %><p class="salvat">Am salvat setările. Se văd pe pagini în cel mult un minut.</p><% } %>
 
 <form method="POST" action="/admin/setari">
   <section class="bloc">
@@ -16,13 +16,31 @@
   </section>
 
   <section class="bloc">
-    <h2>Textele paginii</h2>
-    <div class="campuri">
-      <label class="c lat"><span>Textul de sub numele mirilor</span><textarea name="indemn" maxlength="400"><%= s.indemn %></textarea><small>După el apare singur: „Pozele ajung direct la [mireasă] și [mire].” Fiecare eveniment poate avea textul lui.</small></label>
-      <label class="c lat"><span>Acordul pe care îl bifează invitații</span><input type="text" name="acord" value="<%= s.acord %>" maxlength="200" /></label>
-      <label class="c"><span>Mărime maximă pentru o poză</span><input type="number" name="maxFotoMB" value="<%= s.maxFotoMB %>" min="5" step="5" /><small>MB</small></label>
-    </div>
+    <h2>Textele</h2>
+    <p class="slab">Tot ce văd invitații și mirii. În texte poți scrie {mireasa}, {mire}, {fotograf}, {site} sau {instagram}, iar în locul lor apar numele adevărate. Un câmp lăsat gol revine la textul inițial. Numerele (câte poze, cât ocupă) se scriu singure.</p>
   </section>
+
+<% TEXTE.forEach((g, i) => { %>
+  <details class="bloc texte"<%= i === 0 ? " open" : "" %>>
+    <summary><h2><%= g.grup %></h2></summary>
+    <div class="campuri">
+    <% if (i === 0) { %>
+      <label class="c lat"><span>Textul de sub numele mirilor</span><textarea name="indemn" maxlength="400" rows="2"><%= s.indemn %></textarea><small>Fiecare eveniment poate avea textul lui, din setările evenimentului.</small></label>
+      <label class="c lat"><span>Acordul pe care îl bifează invitații</span><input type="text" name="acord" value="<%= s.acord %>" maxlength="200" /></label>
+    <% } %>
+    <% g.campuri.forEach(([cheie, initial, unde]) => { const lung = initial.length > 45 || initial.includes("\n"); %>
+      <label class="c lat"><span><%= unde %></span>
+        <% if (lung) { %><textarea name="<%= cheie %>" maxlength="600" rows="<%= initial.includes("\n") ? 3 : 2 %>" placeholder="<%= initial %>"><%= s[cheie] %></textarea>
+        <% } else { %><input type="text" name="<%= cheie %>" value="<%= s[cheie] %>" maxlength="120" placeholder="<%= initial %>" /><% } %>
+        <% if (s[cheie] !== initial) { %><small>Inițial: „<%= initial.replace(/\n/g, " ") %>”</small><% } %>
+      </label>
+    <% }) %>
+    <% if (i === 0) { %>
+      <label class="c"><span>Mărime maximă pentru o poză</span><input type="number" name="maxFotoMB" value="<%= s.maxFotoMB %>" min="5" step="5" /><small>MB</small></label>
+    <% } %>
+    </div>
+  </details>
+<% }) %>
 
   <section class="bloc">
     <h2>Pagina de așteptare</h2>

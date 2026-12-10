@@ -14,6 +14,9 @@ process.on("unhandledRejection", (err) => {
 });
 
 const app = express();
+// textul din Setari, cu numele mirilor si ale fotografului puse in locul lui {mireasa} etc.
+app.locals.text = (s, cheie, event = {}) =>
+  umple(s[cheie], { mireasa: event.mireasa, mire: event.mire, fotograf: s.fotograf, site: String(s.site || "").replace(/^https?:\/\//, "").replace(/\/$/, ""), instagram: s.instagram });
 const PORT = process.env.PORT || 3000;
 const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
 
@@ -24,7 +27,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(express.json({ limit: "100kb" }));
 
-const { getSettings, saveSettings } = require("./lib/settings");
+const { getSettings, saveSettings, TEXTE, umple } = require("./lib/settings");
 const os = require("os");
 const fs = require("fs");
 
@@ -541,7 +544,7 @@ app.get("/admin/events/:slug/cartonas.jpg", async (req, res) => {
 
 app.get("/admin/setari", async (req, res) => {
   try {
-    res.render("admin-setari", { s: await getSettings(), salvat: req.query.salvat === "1" });
+    res.render("admin-setari", { s: await getSettings(), salvat: req.query.salvat === "1", TEXTE });
   } catch (err) {
     eroareAdmin(res, err, "citi setările");
   }

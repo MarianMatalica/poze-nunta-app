@@ -74,7 +74,7 @@ a { color: var(--visiniu); }
   letter-spacing: -0.01em;
 }
 
-.cuplu h1 span { display: block; }
+.cuplu h1 span { display: block; white-space: nowrap; }
 
 .cuplu h1 .si {
   padding-left: 0.55em;

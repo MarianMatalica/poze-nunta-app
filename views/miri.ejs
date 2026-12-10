@@ -9,6 +9,10 @@
   const octeti = [...g.foto, ...g.video].reduce((s, x) => s + (x.m || 0), 0);
   const marimeTot = octeti >= 1e9 ? `${(octeti / 1e9).toFixed(1).replace(".", ",")} GB` : `${Math.max(1, Math.round(octeti / 1e6))} MB`;
   const q = `?k=${encodeURIComponent(k)}`;
+  const T = (cheie) => text(settings, cheie, event);
+  // numele mari nu se rup niciodata; marimea se potriveste dupa cel mai lung nume
+  const lungNume = Math.max(String(event.mireasa).length, String(event.mire).length, 5);
+  const marimeNume = `clamp(34px, ${Math.min(13, 140 / lungNume).toFixed(2)}vw, 104px)`;
 %><!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -29,12 +33,12 @@
   :focus-visible { outline:2px solid var(--visiniu); outline-offset:3px; }
   .lat { max-width:1180px; margin:0 auto; padding:0 24px; }
   /* antet centrat, ca pagina de titlu a unui album */
-  .cap { text-align:center; padding:56px 0 52px; border-bottom:1px solid var(--linie); display:flex; flex-direction:column; align-items:center; }
-  .cap figure { margin:0 0 44px; width:min(340px, 72vw); aspect-ratio:4/5; overflow:hidden; background:var(--panou); }
+  .cap { text-align:center; padding:40px 0 48px; border-bottom:1px solid var(--linie); display:flex; flex-direction:column; align-items:center; }
+  .cap figure { margin:0 0 36px; width:min(340px, 58vw); aspect-ratio:4/5; overflow:hidden; background:var(--panou); }
   .cap figure img { width:100%; height:100%; object-fit:cover; display:block; }
   h1 { font-family:var(--serif); font-weight:400; font-size:clamp(50px, 10vw, 104px); line-height:.95; letter-spacing:-.015em; margin:0; }
-  h1 span { display:block; }
-  h1 .si { font-size:.42em; line-height:1; color:var(--linie); margin:.18em 0 .12em; }
+  h1 span { display:block; white-space:nowrap; }
+  h1 .si { font-size:max(.42em, 20px); line-height:1; color:var(--linie); margin:.18em 0 .12em; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
   .linie { width:56px; height:1px; background:var(--linie); margin:30px auto 18px; border:0; }
   .data { margin:0; color:var(--slab); letter-spacing:.02em; }
@@ -52,11 +56,12 @@
   .pm-mesaj blockquote { font-family:var(--serif); font-size:21px; line-height:1.4; }
   .pm-mai { border-color:var(--visiniu)!important; color:var(--visiniu)!important; }
   .pm-descarca { color:var(--visiniu)!important; }
+  #mesaje > div > .pm-descarca { display:table; margin:20px auto 0; }
   .tot { margin:30px 0 0; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:14px 24px; }
   .buton { display:inline-block; background:var(--visiniu); color:#fff; text-decoration:none; padding:14px 22px; font-weight:600; border-radius:2px; }
   .buton:hover { background:#581619; }
   .nota { color:var(--slab); font-size:14px; line-height:1.45; max-width:26em; margin:16px auto 0; }
-  footer { margin-top:72px; padding:40px 0 56px; border-top:1px solid var(--linie); color:var(--slab); font-size:15px; }
+  footer { text-align:center; margin-top:72px; padding:40px 0 56px; border-top:1px solid var(--linie); color:var(--slab); font-size:15px; }
   footer strong { color:var(--text); font-weight:600; }
 </style>
 </head>
@@ -67,19 +72,19 @@
       <figure><img src="/c/<%= event.slug %>?v=<%= encodeURIComponent(event.coperta) %>" alt="" /></figure>
     <% } %>
     <div>
-      <h1><span><%= event.mireasa %></span><span class="si" aria-hidden="true">&amp;</span><span class="sr">și</span><span><%= event.mire %></span></h1>
+      <h1 style="font-size:<%= marimeNume %>"><span><%= event.mireasa %></span><span class="si" aria-hidden="true">&amp;</span><span class="sr">și</span><span><%= event.mire %></span></h1>
       <hr class="linie" />
       <p class="data"><%= dataFrumoasa %></p>
       <p class="intro">
         <% if (invitati) { %>Aici e tot ce v-au trimis invitații de la nuntă: <%= cate(g.foto.length, "poză", "poze") %><% if (g.video.length) { %>, <%= cate(g.video.length, "filmare", "filmări") %><% } %> și <%= cate(g.mesaje.length, "mesaj", "mesaje", "un") %>, de la <%= cate(invitati, "invitat", "invitați", "un") %>.
-        <% } else { %>Aici apar pozele, filmările și mesajele pe care vi le trimit invitații. Încă n-a venit nimic.<% } %>
+        <% } else { %><%= T("miriGol") %><% } %>
       </p>
       <% if (invitati || g.mesaje.length) { %>
       <div class="tot">
-        <a class="buton" href="/m/<%= event.slug %>/tot.zip<%= q %>" download>Descarcă tot (<%= marimeTot %>)</a>
-        <a href="/m/<%= event.slug %>/mesaje.pdf<%= q %>" download>Doar mesajele, ca PDF</a>
+        <a class="buton" href="/m/<%= event.slug %>/tot.zip<%= q %>" download><%= T("miriButonTot") %> (<%= marimeTot %>)</a>
+        <a href="/m/<%= event.slug %>/mesaje.pdf<%= q %>" download><%= T("miriButonPdf") %></a>
       </div>
-      <p class="nota">O singură arhivă cu pozele, filmările și mesajele într-un PDF. Pe telefon poate dura mult; mai bine de pe calculator.</p>
+      <p class="nota"><%= T("miriNota") %></p>
       <% } %>
     </div>
   </div>
@@ -95,28 +100,28 @@
 
 <main class="lat">
   <section id="poze">
-    <h2>Pozele invitaților</h2>
-    <p class="sub">Apasă pe o poză ca s-o vezi mare și s-o descarci.</p>
+    <h2><%= T("miriPozeTitlu") %></h2>
+    <p class="sub"><%= T("miriPozeSub") %></p>
     <div data-pm-eveniment="<%= event.slug %>" data-pm-cheie="<%= k %>" data-pm-arata="poze"></div>
   </section>
 
   <% if (event.allowVideo || g.video.length) { %>
   <section id="filmari">
-    <h2>Filmări</h2>
-    <p class="sub">Din telefoanele invitaților, în ordinea în care au venit.</p>
+    <h2><%= T("miriFilmariTitlu") %></h2>
+    <p class="sub"><%= T("miriFilmariSub") %></p>
     <div data-pm-eveniment="<%= event.slug %>" data-pm-cheie="<%= k %>" data-pm-arata="filmari"></div>
   </section>
   <% } %>
 
   <section id="mesaje">
-    <h2>Mesaje pentru voi</h2>
-    <p class="sub">Ce v-au scris invitații în timpul nunții.</p>
+    <h2><%= T("miriMesajeTitlu") %></h2>
+    <p class="sub"><%= T("miriMesajeSub") %></p>
     <div data-pm-eveniment="<%= event.slug %>" data-pm-cheie="<%= k %>" data-pm-arata="mesaje"></div>
   </section>
 </main>
 
 <footer class="lat">
-  <p>Pozele mele de la nunta voastră vin separat. <strong><%= settings.fotograf %></strong>, <a href="<%= settings.site %>" target="_blank" rel="noopener"><%= settings.site.replace(/^https?:\/\//, "") %></a>, <a href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">@<%= settings.instagram %></a></p>
+  <p><%= T("miriJos") %> <strong><%= settings.fotograf %></strong>, <a href="<%= settings.site %>" target="_blank" rel="noopener"><%= settings.site.replace(/^https?:\/\//, "") %></a>, <a href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">@<%= settings.instagram %></a></p>
 </footer>
 
 <script src="/bloc.js" async></script>

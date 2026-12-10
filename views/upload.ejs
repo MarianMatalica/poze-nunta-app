@@ -5,6 +5,10 @@
   if (m) dataFrumoasa = `${Number(m[3])} ${luni[Number(m[2]) - 1]} ${m[1]}`;
   const cuVideo = !!event.allowVideo;
   const miri = `${event.mireasa} și ${event.mire}`;
+  const T = (k) => text(settings, k, event);
+  // numele nu se rup si nu ies din ecran: marimea se potriveste dupa cel mai lung rand
+  const lungNume = Math.max(String(event.mireasa).length, String(event.mire).length + 3, 6);
+  const marimeNume = `clamp(30px, ${Math.min(17, 150 / lungNume).toFixed(2)}vw, 92px)`;
 %><!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -25,21 +29,21 @@
   <figure class="coperta"><img src="/c/<%= event.slug %>?v=<%= encodeURIComponent(event.coperta) %>" alt="<%= miri %>" /></figure>
   <% } %>
   <header class="cuplu<%= event.coperta ? ' cu-coperta' : '' %>">
-    <h1><span><%= event.mireasa %></span><span class="si">&amp; <%= event.mire %></span></h1>
+    <h1 style="font-size:<%= marimeNume %>"><span><%= event.mireasa %></span><span class="si">&amp; <%= event.mire %></span></h1>
     <p class="data"><%= dataFrumoasa %></p>
-    <p class="indemn"><%= event.indemn || settings.indemn %> <%= cuVideo ? "Pozele și filmările" : "Pozele" %> ajung direct la <%= miri %>.</p>
+    <p class="indemn"><%= event.indemn || settings.indemn %> <%= T(cuVideo ? "ajungVideo" : "ajungPoze") %></p>
   </header>
 
   <form class="trimite" id="form-poze" novalidate>
     <label class="alege" id="alege">
       <input type="file" id="fisiere" multiple accept="<%= cuVideo ? 'image/*,video/*' : 'image/*' %>" />
-      <strong id="alege-titlu"><%= cuVideo ? "Alege poze și filmări" : "Alege poze" %></strong>
-      <small id="alege-detalii">din galeria telefonului, câte vrei</small>
+      <strong id="alege-titlu"><%= T(cuVideo ? "alegeVideo" : "alegePoze") %></strong>
+      <small id="alege-detalii"><%= T("alegeDetalii") %></small>
     </label>
 
     <label class="camp">
-      <span>Numele tău <em>(opțional)</em></span>
-      <input type="text" id="nume" autocomplete="name" maxlength="60" placeholder="ca să știe mirii de la cine sunt" />
+      <span><%= T("numeEticheta") %> <em>(opțional)</em></span>
+      <input type="text" id="nume" autocomplete="name" maxlength="60" placeholder="<%= T("numeIndiciu") %>" />
     </label>
 
     <label class="acord">
@@ -47,27 +51,27 @@
       <span><%= settings.acord %></span>
     </label>
 
-    <button type="submit" class="buton" id="buton-trimite">Trimite</button>
+    <button type="submit" class="buton" id="buton-trimite"><%= T("butonTrimite") %></button>
     <p class="eroare" id="eroare-poze" role="alert"></p>
   </form>
 
   <section class="mesaj" aria-labelledby="titlu-mesaj">
-    <h2 id="titlu-mesaj">Câteva cuvinte pentru miri</h2>
-    <p>Un gând, o urare, o amintire cu ei. <%= event.mireasa %> și <%= event.mire %> le vor citi pe toate.</p>
+    <h2 id="titlu-mesaj"><%= T("mesajTitlu") %></h2>
+    <p><%= T("mesajIntro") %></p>
     <form id="form-mesaj" novalidate>
       <label class="camp">
-        <span>Mesajul tău</span>
+        <span><%= T("mesajEticheta") %></span>
         <textarea id="text-mesaj" maxlength="2000"></textarea>
       </label>
       <label class="camp">
-        <span>Semnătura <em>(opțional)</em></span>
-        <input type="text" id="nume-mesaj" maxlength="80" placeholder="de exemplu, Ana și Mihai, nașii" />
+        <span><%= T("semnaturaEticheta") %> <em>(opțional)</em></span>
+        <input type="text" id="nume-mesaj" maxlength="80" placeholder="<%= T("semnaturaIndiciu") %>" />
       </label>
-      <button type="submit" class="buton contur" id="buton-mesaj">Trimite mesajul</button>
+      <button type="submit" class="buton contur" id="buton-mesaj"><%= T("butonMesaj") %></button>
       <p class="eroare" id="eroare-mesaj" role="alert"></p>
     </form>
     <div class="multumim-mesaj" id="multumim-mesaj" hidden>
-      Mesajul tău a ajuns. Mulțumim!
+      <%= T("mesajAjuns") %>
     </div>
   </section>
 
@@ -75,7 +79,7 @@
     <h2><%= settings.fotograf %></h2>
     <p><%= settings.despre %></p>
     <div class="linkuri">
-      <a class="plin" href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">Urmărește-mă pe Instagram</a>
+      <a class="plin" href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener"><%= T("butonInstagram") %></a>
       <a href="<%= settings.site %>" target="_blank" rel="noopener"><%= settings.site.replace(/^https?:\/\//, "") %></a>
     </div>
   </footer>
@@ -86,11 +90,11 @@
     <h2 id="f-titlu">Se trimit</h2>
     <div class="bara" aria-hidden="true"><div id="f-bara"></div></div>
     <div class="stadiu"><span id="f-cate"></span><span id="f-procent"></span></div>
-    <p class="nota" id="f-nota">Lasă pagina deschisă până se termină.</p>
+    <p class="nota" id="f-nota"><%= T("trimitereNota") %></p>
     <p class="gata-text" id="f-gata" hidden></p>
     <button type="button" class="buton" id="f-reincearca" hidden>Încearcă din nou</button>
     <button type="button" class="buton contur" id="f-inchide" hidden>Trimite și altele</button>
-    <p class="insta" id="f-insta" hidden>Între timp, vezi ce fotografiez: <a href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">@<%= settings.instagram %></a></p>
+    <p class="insta" id="f-insta" hidden><%= T("trimitereInsta") %> <a href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">@<%= settings.instagram %></a></p>
   </div>
 </div>
 
@@ -99,6 +103,7 @@
   const SLUG = <%- JSON.stringify(event.slug) %>;
   const CU_VIDEO = <%- JSON.stringify(cuVideo) %>;
   const MIRI = <%- JSON.stringify(miri) %>;
+  const TX = <%- JSON.stringify({ alegePoze: T("alegePoze"), alegeVideo: T("alegeVideo"), alegeDetalii: T("alegeDetalii"), gata: T("trimitereGata"), buton: T("butonTrimite") }).replace(/</g, "\\u003c") %>;
   const $ = (id) => document.getElementById(id);
 
   // 1 poză, 2 poze, 20 de poze
@@ -124,8 +129,8 @@
       $("alege-detalii").textContent = `${mb(total)}, apasă ca să alegi altele`;
       $("alege").classList.add("are-fisiere");
     } else {
-      $("alege-titlu").textContent = CU_VIDEO ? "Alege poze și filmări" : "Alege poze";
-      $("alege-detalii").textContent = "din galeria telefonului, câte vrei";
+      $("alege-titlu").textContent = CU_VIDEO ? TX.alegeVideo : TX.alegePoze;
+      $("alege-detalii").textContent = TX.alegeDetalii;
       $("alege").classList.remove("are-fisiere");
     }
     $("eroare-poze").textContent = "";
@@ -148,7 +153,7 @@
       f.titlu.textContent = "Se trimit";
     } else if (stare === "gata") {
       f.titlu.textContent = "Au ajuns";
-      f.gata.textContent = `${date.text} la ${MIRI}. Mulțumim!`;
+      f.gata.textContent = `${date.text} la ${MIRI}. ${TX.gata}`;
       f.bara.style.width = "100%";
     } else {
       f.titlu.textContent = "N-au ajuns toate";
@@ -260,7 +265,7 @@
       err.textContent = "Nu s-a putut trimite. Verifică semnalul și încearcă din nou.";
     } finally {
       btn.disabled = false;
-      btn.textContent = "Trimite";
+      btn.textContent = TX.buton;
     }
   });
 

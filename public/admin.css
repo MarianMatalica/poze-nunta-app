@@ -185,3 +185,28 @@ textarea { min-height: 84px; resize: vertical; }
 .avertisment { background: #f6e9e7; border-left: 3px solid var(--visiniu); padding: 10px 14px; }
 .buton.rosu { background: var(--visiniu); border-color: var(--visiniu); }
 .jurnal th { width: 260px; font-weight: 600; color: var(--text-slab); font-size: 14px; border-bottom: 1px solid var(--panou); }
+
+/* pe telefon tabelele de evenimente devin carduri, ca sa nu iasa din ecran */
+@media (max-width: 720px) {
+  .evenimente thead { display: none; }
+  .evenimente, .evenimente tbody, .evenimente tr, .evenimente td { display: block; width: auto; }
+  .evenimente tr { padding: 14px 0; border-bottom: 1px solid var(--linie); }
+  .evenimente td { border: 0; padding: 3px 0; white-space: normal; }
+  .evenimente td[data-l]::before { content: attr(data-l) ": "; color: var(--text-slab); font-size: 13px; }
+  .evenimente td.cuplu { padding-bottom: 6px; }
+  .evenimente td form { margin-top: 8px; }
+}
+@media (max-width: 720px) {
+  .jurnal, .jurnal tbody, .jurnal tr, .jurnal th, .jurnal td { display: block; width: auto; }
+  .jurnal tr { padding: 10px 0; border-bottom: 1px solid var(--linie); }
+  .jurnal th, .jurnal td { border: 0; padding: 2px 0; }
+  .jurnal td code, .jurnal td { word-break: normal; overflow-wrap: anywhere; }
+}
+
+/* grupurile de texte din Setari se pot strange */
+details.texte > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+details.texte > summary::-webkit-details-marker { display: none; }
+details.texte > summary::after { content: "Deschide"; color: var(--visiniu); font-size: 14px; font-weight: 600; }
+details.texte[open] > summary::after { content: "Strânge"; }
+details.texte > summary h2 { margin: 0; }
+details.texte[open] > summary { margin-bottom: 16px; }
