@@ -39,7 +39,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(express.json({ limit: "100kb" }));
 
-const { getSettings, saveSettings, TEXTE, umple } = require("./lib/settings");
+const { getSettings, saveSettings, TEXTE, umple, POT_FI_GOALE } = require("./lib/settings");
 const os = require("os");
 const fs = require("fs");
 
@@ -638,7 +638,7 @@ app.get("/admin/events/:slug/cartonas.jpg", async (req, res) => {
 
 app.get("/admin/setari", async (req, res) => {
   try {
-    res.render("admin-setari", { s: await getSettings(), salvat: req.query.salvat === "1", TEXTE });
+    res.render("admin-setari", { s: await getSettings(), salvat: req.query.salvat === "1", TEXTE, POT_FI_GOALE });
   } catch (err) {
     eroareAdmin(res, err, "citi setările");
   }

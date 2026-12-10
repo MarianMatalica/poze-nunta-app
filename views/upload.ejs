@@ -79,11 +79,11 @@
 
       <% if (ideiPoze.length) { %>
       <div class="idei" id="idei-poze">
-        <p><%= T("ideiTitlu") %></p>
+        <% if (T("ideiTitlu")) { %><p><%= T("ideiTitlu") %></p><% } %>
         <div class="chips">
           <% ideiPoze.forEach((x) => { %><button type="button" class="chip" data-adauga><%= x %></button><% }) %>
         </div>
-        <p class="idei-indemn"><%= T("ideiIndemn") %></p>
+        <% if (T("ideiIndemn")) { %><p class="idei-indemn"><%= T("ideiIndemn") %></p><% } %>
       </div>
       <% } %>
 

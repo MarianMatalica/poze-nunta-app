@@ -51,11 +51,12 @@
     </summary>
     <% if (g.despre) { %><p class="slab despre-grup"><%= g.despre %></p><% } %>
     <div class="campuri">
-    <% g.campuri.forEach(([cheie, initial, unde]) => { const lung = initial.length > 45 || initial.includes("\n"); const schimbat = s[cheie] !== initial; %>
+    <% g.campuri.forEach(([cheie, initial, unde]) => { const lung = initial.length > 45 || initial.includes("\n"); const schimbat = s[cheie] !== initial; const golOk = POT_FI_GOALE.has(cheie); const loc = golOk ? "gol: nu apare pe pagină" : initial; %>
       <label class="c lat text-camp<%= schimbat ? " schimbat" : "" %>" data-cauta="<%= (unde + " " + initial + " " + s[cheie]).toLowerCase() %>">
         <span><%= unde %><% if (schimbat) { %> <b class="pastila">schimbat</b><% } %></span>
-        <% if (lung) { %><textarea name="<%= cheie %>" maxlength="600" rows="<%= Math.min(6, Math.max(2, initial.split("\n").length + 1)) %>" placeholder="<%= initial %>"><%= s[cheie] %></textarea>
-        <% } else { %><input type="text" name="<%= cheie %>" value="<%= s[cheie] %>" maxlength="160" placeholder="<%= initial %>" /><% } %>
+        <% if (lung) { %><textarea name="<%= cheie %>" maxlength="600" rows="<%= Math.min(6, Math.max(2, initial.split("\n").length + 1)) %>" placeholder="<%= loc %>"><%= s[cheie] %></textarea>
+        <% } else { %><input type="text" name="<%= cheie %>" value="<%= s[cheie] %>" maxlength="160" placeholder="<%= loc %>" /><% } %>
+        <% if (golOk) { %><small>Dacă îl golești, nu mai apare pe pagină.</small><% } %>
         <% if (schimbat) { %><small>Inițial: „<%= initial.replace(/\n/g, " · ") %>” <button type="button" class="link-mic" data-initial="<%= initial %>">pune-l înapoi</button></small><% } %>
       </label>
     <% }) %>
