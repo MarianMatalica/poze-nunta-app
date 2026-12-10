@@ -133,30 +133,58 @@ app.post("/api/prepare/:slug", async (req, res) => {
   try {
     const event = await eventPublic(req.params.slug);
     if (!event) return res.status(404).json({ ok: false, error: "Linkul nu mai este valabil." });
-    const files = Array.isArray(req.body.files) ? req.body.files.slice(0, 100) : [];
+    const files = Array.isArray(req.body.files) ? req.body.files : [];
     if (!files.length) return res.status(400).json({ ok: false, error: "Alege cel puțin un fișier." });
+    const maxFisiere = (await getSettings()).maxFisiere;
+    if (files.length > maxFisiere) {
+      return res.status(400).json({ ok: false, error: `Poți trimite cel mult ${maxFisiere}${maxFisiere % 100 >= 20 || maxFisiere % 100 === 0 ? " de" : ""} fișiere o dată.` });
+    }
     const problem = await checkFiles(event, files);
     if (problem) return res.status(400).json({ ok: false, error: problem });
 
     const folders = digi.eventFolders(event);
-    const out = [];
-    for (const f of files) {
-      const kind = fileKind(f.type, f.name);
-      const folder = kind === "video" ? folders.video : folders.foto;
-      const filename = safeFilename(req.body.nume, f.name, kind);
-      let link = null;
-      try {
-        link = await digi.uploadLinkFor(folder);
-      } catch (e) {
-        console.error("Link de incarcare:", e.message);
+    // Linkurile de incarcare se cer cate 6 deodata, ca pregatirea sa nu dureze la multe fisiere.
+    const out = new Array(files.length);
+    let urmatorul = 0;
+    const lucrator = async () => {
+      while (urmatorul < files.length) {
+        const i = urmatorul++;
+        const f = files[i];
+        const kind = fileKind(f.type, f.name);
+        const folder = kind === "video" ? folders.video : folders.foto;
+        const filename = safeFilename(req.body.nume, f.name, kind);
+        let link = null;
+        try {
+          link = await digi.uploadLinkFor(folder);
+        } catch (e) {
+          console.error("Link de incarcare:", e.message);
+        }
+        out[i] = { kind, filename, link };
       }
-      out.push({ kind, filename, link });
-    }
+    };
+    await Promise.all(Array.from({ length: Math.min(6, files.length) }, lucrator));
     reserve(event.slug, files.reduce((s, f) => s + (f.size || 0), 0));
     res.json({ ok: true, files: out });
   } catch (err) {
     console.error("Eroare /api/prepare:", err);
     res.status(500).json({ ok: false, error: "Nu am putut pregăti trimiterea. Încearcă din nou." });
+  }
+});
+
+// 1b. Dupa trimitere, telefonul spune ce poze au ajuns; facem miniaturile in fundal,
+// ca pagina mirilor sa le aiba gata.
+app.post("/api/gata/:slug", async (req, res) => {
+  res.json({ ok: true });
+  try {
+    const event = await eventPublic(req.params.slug);
+    if (!event) return;
+    const max = (await getSettings()).maxFisiere;
+    const nume = (Array.isArray(req.body.files) ? req.body.files : [])
+      .slice(0, max)
+      .filter((n) => typeof n === "string" && /^[a-z0-9-]+_[0-9TZ-]+_[a-f0-9]{6}\.[a-z0-9]{1,6}$/.test(n));
+    for (const n of nume) miniatura(event, n).catch((e) => console.error("Miniatura in fundal:", n, e.message));
+  } catch (e) {
+    console.error("Eroare /api/gata:", e.message);
   }
 });
 
@@ -727,8 +755,8 @@ async function miniatura(event, name) {
         const orig = await digi.getBuffer(`${f.foto}/${name}`);
         const out = await sharp(orig, { failOn: "none", limitInputPixels: 120e6 })
           .rotate()
-          .resize(720, 720, { fit: "inside", withoutEnlargement: true })
-          .jpeg({ quality: 78, mozjpeg: true })
+          .resize(440, 440, { fit: "outside", withoutEnlargement: true })
+          .jpeg({ quality: 76, mozjpeg: true })
           .toBuffer();
         digi.saveFile(f.miniaturi, numeMini, out).catch((e) => console.error("Miniatura pe Digi:", e.message));
         return out;

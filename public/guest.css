@@ -375,3 +375,31 @@ h2 {
   .foaie { animation: none; }
   .bara div { transition: none; }
 }
+
+/* ---------- Pregatire, liste si butoane in fereastra ---------- */
+.rotita {
+  width: 34px;
+  height: 34px;
+  margin-top: 22px;
+  border: 3px solid var(--panou);
+  border-top-color: var(--visiniu);
+  border-radius: 50%;
+  animation: roteste 0.8s linear infinite;
+}
+@keyframes roteste { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rotita { animation-duration: 2.4s; } }
+.rotita[hidden], #f-progres[hidden] { display: none; }
+.lista-mari {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  max-height: 32vh;
+  overflow: auto;
+  list-style: none;
+  background: var(--fond);
+  border: 1px solid var(--linie);
+  border-radius: 3px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.lista-mari li + li { margin-top: 6px; }
+.butoane .buton + .buton { margin-top: 10px; }
