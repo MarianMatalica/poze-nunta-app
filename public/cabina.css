@@ -1,0 +1,60 @@
+/* Cabina foto — se adauga peste guest.css */
+.cabina { padding-bottom: 60px; }
+.cabina .inapoi { margin: 18px 0 0; font-size: 15px; }
+.cabina .inapoi a { text-decoration: none; }
+.cabina header { text-align: center; margin: 26px 0 26px; }
+.cabina h1 { font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: 1.1; margin: 0 0 10px; color: var(--visiniu); }
+.cabina .sub { margin: 0 auto; max-width: 420px; color: var(--text-slab); }
+.cabina h2 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0 0 16px; text-align: center; }
+
+.sabloane { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.sablon {
+  display: flex; flex-direction: column; gap: 10px; padding: 10px;
+  background: var(--hartie); border: 1px solid var(--linie); border-radius: 3px;
+  font: inherit; color: inherit; text-align: center; cursor: pointer;
+}
+.sablon:active { transform: scale(0.98); }
+.sablon canvas { width: 100%; height: auto; display: block; border-radius: 2px; }
+.sablon strong { display: block; font-weight: 600; font-size: 16px; }
+.sablon small { display: block; color: var(--text-slab); font-size: 14px; }
+
+.surse { display: grid; gap: 12px; margin: 8px 0 12px; }
+.surse .buton { width: 100%; text-align: center; }
+#buton-galerie { position: relative; overflow: hidden; display: block; cursor: pointer; }
+#buton-galerie input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.link { background: none; border: 0; padding: 8px 0; font: inherit; color: var(--visiniu); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+#alt-sablon { display: block; margin: 8px auto 0; }
+
+/* rezultatul iese din „aparat”, ca fasia de la cabina */
+.aparat { position: relative; margin: 0 auto 26px; max-width: 340px; padding-top: 14px; }
+.fanta { position: absolute; top: 0; left: -14px; right: -14px; height: 18px; background: var(--text); border-radius: 9px; z-index: 2; }
+.iesire { position: relative; overflow: hidden; border-radius: 2px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); }
+.iesire img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: var(--panou); }
+.iesire.iese img { animation: iese 2.4s cubic-bezier(.3,.7,.3,1) both; }
+@keyframes iese { from { transform: translateY(-100%); } to { transform: none; } }
+
+.actiuni-rez { display: grid; gap: 12px; margin-top: 18px; }
+.actiuni-rez .buton { width: 100%; text-align: center; text-decoration: none; }
+.actiuni-rez .link { justify-self: center; }
+.stare { text-align: center; color: var(--text-slab); min-height: 1.5em; margin: 10px 0 0; }
+
+/* camera pe tot ecranul */
+.fara-scroll { overflow: hidden; }
+.camera { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; }
+.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.camera video.oglinda { transform: scaleX(-1); }
+.numaratoare { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-size: 160px; text-shadow: 0 4px 30px rgba(0,0,0,0.5); pointer-events: none; }
+.blit { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.blit.acum { animation: blit 0.5s ease-out; }
+@keyframes blit { from { opacity: 1; } to { opacity: 0; } }
+.cam-sus { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: calc(env(safe-area-inset-top) + 14px) 18px 14px; background: linear-gradient(rgba(0,0,0,0.45), transparent); font-weight: 600; }
+.cam-x { background: none; border: 0; color: #fff; font-size: 26px; padding: 4px 8px; cursor: pointer; }
+.cam-jos { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 18px calc(env(safe-area-inset-bottom) + 22px); background: linear-gradient(transparent, rgba(0,0,0,0.55)); }
+.cam-poze { display: flex; gap: 8px; justify-content: center; min-height: 10px; margin-bottom: 14px; }
+.cam-poze canvas { width: 64px; height: auto; border: 2px solid #fff; border-radius: 2px; }
+.cam-butoane { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+#cam-butoane-gata { grid-template-columns: auto 1fr; }
+.cam-mic { background: rgba(255,255,255,0.18); color: #fff; border: 0; border-radius: 20px; padding: 9px 14px; font: inherit; font-size: 14px; cursor: pointer; justify-self: start; }
+.cam-mic.gol { visibility: hidden; }
+.cam-start { width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: var(--visiniu); color: transparent; font-size: 0; cursor: pointer; }
+.cam-start:active { transform: scale(0.94); }

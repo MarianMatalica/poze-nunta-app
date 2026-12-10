@@ -163,6 +163,41 @@
   </div>
 </section>
 
+<% const stilCabina = event.cabinaStil || "verde"; const pozaCab = event.cabinaPoza ? `/cb/${event.slug}?v=${encodeURIComponent(event.cabinaPoza)}` : null; %>
+<section class="bloc" id="cabina">
+  <h2>Cabina foto</h2>
+  <p>Invitații își fac 1–3 poze (cu camera sau din galerie), iar pagina le lipește lângă poza mirilor, gata de pus în story. O copie ajunge și la miri, cu celelalte poze.</p>
+  <div class="coperta">
+    <% if (pozaCab) { %>
+      <img src="<%= pozaCab %>" alt="Poza mirilor pentru cabină" />
+    <% } else if (event.coperta) { %>
+      <img src="/c/<%= event.slug %>?v=<%= encodeURIComponent(event.coperta) %>" alt="Poza de copertă" />
+    <% } else { %>
+      <div class="gol">Fără poză. Cabina pornește după ce pui una.</div>
+    <% } %>
+    <form id="form-cabina" method="POST" action="/admin/events/<%= event.slug %>/cabina" enctype="multipart/form-data">
+      <label class="c"><span>Poza mirilor pentru cabină</span>
+        <input type="file" id="cabina-in" accept="image/*" />
+        <small><%= pozaCab ? "Poza de mai sus e aleasă special pentru cabină." : (event.coperta ? "Acum folosesc poza de copertă. Poți alege alta, special pentru cabină." : "O poză verticală, cu mirii la mijloc. O micșorez automat.") %></small>
+      </label>
+      <div class="c"><span>Stilul</span>
+        <div class="stiluri">
+          <% [["verde","Verde și vișiniu","#eef1ec","#6e1f24"],["alb","Alb clasic","#ffffff","#1c1c1c"],["crem","Crem cu auriu","#f3ece0","#a8823c"],["negru","Negru","#161616","#c9a96e"]].forEach(([v, n, f, a]) => { %>
+            <label><input type="radio" name="stil" value="<%= v %>" <%= stilCabina === v ? "checked" : "" %> /><i style="background:linear-gradient(135deg, <%= f %> 50%, <%= a %> 50%)"></i><%= n %></label>
+          <% }) %>
+        </div>
+      </div>
+      <label class="bifa"><input type="checkbox" name="pornita" <%= event.cabinaPornita ? "checked" : "" %> /> Cabina apare pe pagina invitaților</label>
+      <div class="actiuni">
+        <button class="buton mic" type="submit" id="cabina-btn">Salvează cabina</button>
+        <% if (event.cabinaPoza) { %><button class="buton contur mic" type="submit" name="sterge" value="1">Scoate poza cabinei</button><% } %>
+        <% if (event.cabinaPornita && (event.cabinaPoza || event.coperta)) { %><a class="buton contur mic" href="/cabina/<%= event.slug %>" target="_blank">Încearcă cabina</a><% } %>
+      </div>
+      <p class="slab" id="cabina-stare"></p>
+    </form>
+  </div>
+</section>
+
 <section class="bloc">
   <h2>Setările evenimentului</h2>
   <form method="POST" action="/admin/events/<%= event.slug %>">
@@ -200,6 +235,34 @@
 </section>
 
 <script>
+// poza mirilor pentru cabina: micsorata la max. 2000 px, trimisa impreuna cu stilul
+document.getElementById("form-cabina").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const stare = document.getElementById("cabina-stare");
+  const fd = new FormData(form);
+  if (e.submitter && e.submitter.name === "sterge") fd.append("sterge", "1");
+  const file = document.getElementById("cabina-in").files[0];
+  try {
+    if (file && !(e.submitter && e.submitter.name === "sterge")) {
+      stare.textContent = "Se pregătește poza...";
+      const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      fd.append("poza", await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88)), "cabina.jpg");
+    }
+    stare.textContent = "Se salvează...";
+    const res = await fetch(location.origin + form.getAttribute("action"), { method: "POST", body: fd });
+    if (res.ok || res.redirected) location.href = res.url || location.href;
+    else stare.textContent = "Nu s-a putut salva. Încearcă din nou.";
+  } catch (err) {
+    stare.textContent = "Poza nu a putut fi citită. Încearcă una în format JPG.";
+  }
+});
+
 // micsoreaza poza de coperta la max. 1600 px inainte de trimitere
 document.getElementById("form-coperta").addEventListener("submit", async (e) => {
   if (e.submitter && e.submitter.name === "sterge") return;

@@ -386,7 +386,9 @@ app.post("/admin/events", async (req, res) => {
       return res.status(400).send("Completeaza toate campurile.");
     }
     const ev = await digi.createEvent({ mireasa: mireasa.trim(), mire: mire.trim(), data, allowVideo: allowVideo === "on", quotaGB });
-    res.redirect(`/admin/events/${ev.slug}`);
+    const stil = STILURI_CABINA.includes(req.body.cabinaStil) ? req.body.cabinaStil : "verde";
+    await digi.updateEvent(ev.slug, { cabinaStil: stil, cabinaPornita: true });
+    res.redirect(`/admin/events/${ev.slug}#cabina`);
   } catch (err) {
     eroareAdmin(res, err, "crea evenimentul pe Digi Storage");
   }
@@ -467,6 +469,35 @@ app.post("/admin/events/:slug/coperta", copertaUpload.single("coperta"), async (
     res.redirect(`/admin/events/${event.slug}?salvat=1`);
   } catch (err) {
     eroareAdmin(res, err, "salva poza de copertă");
+  }
+});
+
+// Cabina foto: poza mirilor (alta decat coperta, daca vrei), stilul si daca e pornita.
+const STILURI_CABINA = ["verde", "alb", "crem", "negru"];
+app.post("/admin/events/:slug/cabina", copertaUpload.single("poza"), async (req, res) => {
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event) return res.status(404).send("Nu exista.");
+    const folders = digi.eventFolders(event);
+    const patch = {
+      cabinaStil: STILURI_CABINA.includes(req.body.stil) ? req.body.stil : "verde",
+      cabinaPornita: req.body.pornita === "on",
+    };
+    if (req.body.sterge === "1") {
+      if (event.cabinaPoza) await digi.removeFile(`${folders.base}/${event.cabinaPoza}`).catch(() => {});
+      patch.cabinaPoza = null;
+    } else if (req.file) {
+      if (!req.file.mimetype.startsWith("image/")) return res.status(400).send("Alege o poza.");
+      const name = `cabina-${crypto.randomBytes(4).toString("hex")}.jpg`;
+      await digi.saveFile(folders.base, name, req.file.buffer);
+      if (event.cabinaPoza) await digi.removeFile(`${folders.base}/${event.cabinaPoza}`).catch(() => {});
+      patch.cabinaPoza = name;
+    }
+    await digi.updateEvent(event.slug, patch);
+    copertaCache.delete(`${event.slug}#cabina`);
+    res.redirect(`/admin/events/${event.slug}?salvat=1#cabina`);
+  } catch (err) {
+    eroareAdmin(res, err, "salva cabina foto");
   }
 });
 
@@ -596,25 +627,86 @@ app.post("/admin/setari", async (req, res) => {
 // POZA DE COPERTA (publica, tinuta in memorie 30 de minute)
 // =====================================================
 const copertaCache = new Map();
+async function trimitePozaEveniment(res, event, name, cheie) {
+  if (!name) return res.status(404).end();
+  let hit = copertaCache.get(cheie);
+  if (!hit || hit.name !== name || hit.until < Date.now()) {
+    const link = await digi.fileLink(`${digi.eventFolders(event).base}/${name}`);
+    const r = await fetch(link);
+    if (!r.ok) return res.status(404).end();
+    hit = { name, buf: Buffer.from(await r.arrayBuffer()), until: Date.now() + 30 * 60 * 1000 };
+    copertaCache.set(cheie, hit);
+  }
+  res.setHeader("Content-Type", "image/jpeg");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.send(hit.buf);
+}
 app.get("/c/:slug", async (req, res) => {
   try {
     const event = await eventPublic(req.params.slug);
-    if (!event || !event.coperta) return res.status(404).end();
-    let hit = copertaCache.get(event.slug);
-    if (!hit || hit.name !== event.coperta || hit.until < Date.now()) {
-      const link = await digi.fileLink(`${digi.eventFolders(event).base}/${event.coperta}`);
-      const r = await fetch(link);
-      if (!r.ok) return res.status(404).end();
-      hit = { name: event.coperta, buf: Buffer.from(await r.arrayBuffer()), until: Date.now() + 30 * 60 * 1000 };
-      copertaCache.set(event.slug, hit);
-    }
-    res.setHeader("Content-Type", "image/jpeg");
-    res.setHeader("Cache-Control", "public, max-age=3600");
-    res.send(hit.buf);
+    if (!event) return res.status(404).end();
+    await trimitePozaEveniment(res, event, event.coperta, event.slug);
   } catch (err) {
     console.error("Coperta:", err.message);
     res.status(404).end();
   }
+});
+
+// =====================================================
+// CABINA FOTO: invitatul isi lipeste pozele langa miri, pentru story
+// =====================================================
+const pozaCabina = (event) => event.cabinaPoza || event.coperta || null;
+const cabinaDeschisa = (event) => !!(event && event.cabinaPornita && pozaCabina(event));
+
+app.get("/cb/:slug", async (req, res) => {
+  try {
+    const event = await eventPublic(req.params.slug);
+    if (!cabinaDeschisa(event)) return res.status(404).end();
+    await trimitePozaEveniment(res, event, pozaCabina(event), `${event.slug}#cabina`);
+  } catch (err) {
+    console.error("Poza cabina:", err.message);
+    res.status(404).end();
+  }
+});
+
+app.get("/cabina/:slug", async (req, res) => {
+  try {
+    const event = await eventPublic(req.params.slug);
+    if (!event) return res.status(404).send("Acest link nu mai este valabil.");
+    if (!cabinaDeschisa(event)) return res.redirect(`/u/${event.slug}`);
+    const settings = await getSettings();
+    res.render("cabina", { event, settings });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("A aparut o eroare. Incearca din nou in cateva minute.");
+  }
+});
+
+// Imaginea facuta in cabina ajunge si la miri, langa celelalte poze.
+const cabinaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 6 * 1024 * 1024, files: 1 },
+});
+app.post("/api/cabina/:slug", (req, res) => {
+  cabinaUpload.single("poza")(req, res, async (err) => {
+    try {
+      if (err) return res.status(400).json({ ok: false, error: "Imaginea e prea mare." });
+      const event = await eventPublic(req.params.slug);
+      if (!cabinaDeschisa(event)) return res.status(404).json({ ok: false, error: "Linkul nu mai este valabil." });
+      if (!req.file || req.file.mimetype !== "image/jpeg") return res.status(400).json({ ok: false, error: "Nu a ajuns imaginea." });
+      const greseala = await checkFiles(event, [{ name: "cabina.jpg", type: "image/jpeg", size: req.file.size }]);
+      if (greseala) return res.status(400).json({ ok: false, error: greseala });
+      const filename = safeFilename(req.body.nume || "cabina", "cabina.jpg", "foto");
+      await digi.saveFile(digi.eventFolders(event).foto, filename, req.file.buffer);
+      galerieCache.delete(event.slug);
+      usageCache.delete(event.slug);
+      res.json({ ok: true });
+      miniatura(event, filename).catch((e) => console.error("Miniatura cabina:", e.message));
+    } catch (e) {
+      console.error("Eroare /api/cabina:", e);
+      if (!res.headersSent) res.status(500).json({ ok: false, error: "Nu am putut trimite imaginea." });
+    }
+  });
 });
 
 // =====================================================

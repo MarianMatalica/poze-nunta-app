@@ -90,7 +90,7 @@ label.c > span { display: block; margin-bottom: 5px; font-weight: 600; font-size
 label.c > small { display: block; margin-top: 4px; color: var(--text-slab); font-size: 13px; }
 .lat { grid-column: 1 / -1; }
 
-input[type="text"], input[type="date"], input[type="number"], input[type="datetime-local"], input[type="url"], textarea {
+input[type="text"], input[type="date"], input[type="number"], input[type="datetime-local"], input[type="url"], textarea, select {
   width: 100%;
   padding: 10px 12px;
   font: inherit;
@@ -213,3 +213,9 @@ details.texte[open] > summary { margin-bottom: 16px; }
 .bifa.lat { grid-column: 1 / -1; padding: 6px 0 4px; }
 .link-row.personalizat { margin-top: 10px; align-items: center; }
 .link-row.personalizat span { font-size: 14px; color: var(--slab, #56625E); }
+
+/* Cabina foto: alegerea stilului */
+.stiluri { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 0; }
+.stiluri label { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--linie); border-radius: 3px; cursor: pointer; font-size: 15px; background: #fff; }
+.stiluri label:has(input:checked) { border-color: var(--visiniu, #6e1f24); box-shadow: 0 0 0 1px var(--visiniu, #6e1f24); }
+.stiluri i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); flex: none; }

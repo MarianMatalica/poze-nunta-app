@@ -403,3 +403,21 @@ h2 {
 }
 .lista-mari li + li { margin-top: 6px; }
 .butoane .buton + .buton { margin-top: 10px; }
+
+/* ---------- Legatura spre cabina foto ---------- */
+.spre-cabina {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin: 28px 0 40px;
+  padding: 18px 20px;
+  background: var(--hartie);
+  border: 1px solid var(--linie);
+  border-radius: 3px;
+  color: var(--text);
+  text-decoration: none;
+}
+.spre-cabina strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--visiniu); }
+.spre-cabina small { display: block; font-size: 15px; color: var(--text-slab); line-height: 1.4; }
+.spre-cabina .fasie { flex: none; display: grid; gap: 4px; padding: 5px; background: #fff; border: 1px solid var(--linie); transform: rotate(-4deg); }
+.spre-cabina .fasie i { width: 34px; height: 24px; background: var(--panou); }

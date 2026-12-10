@@ -55,6 +55,13 @@
     <p class="eroare" id="eroare-poze" role="alert"></p>
   </form>
 
+  <% if (event.cabinaPornita && (event.cabinaPoza || event.coperta)) { %>
+  <a class="spre-cabina" href="/cabina/<%= event.slug %>">
+    <span class="fasie" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span><strong>Cabina foto</strong><small>Fă-ți 1–3 poze și le lipim lângă <%= miri %>. Gata de pus în story.</small></span>
+  </a>
+  <% } %>
+
   <section class="mesaj" aria-labelledby="titlu-mesaj">
     <h2 id="titlu-mesaj"><%= T("mesajTitlu") %></h2>
     <p><%= T("mesajIntro") %></p>
