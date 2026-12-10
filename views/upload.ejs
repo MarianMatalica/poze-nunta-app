@@ -109,7 +109,7 @@
   const MIRI = <%- JSON.stringify(miri) %>;
   const TX = <%- JSON.stringify({ alegePoze: T("alegePoze"), alegeVideo: T("alegeVideo"), alegeDetalii: T("alegeDetalii"), gata: T("trimitereGata"), buton: T("butonTrimite"), nota: T("trimitereNota") }).replace(/</g, "\\u003c") %>;
   const MAX_FOTO_MB = <%- JSON.stringify(Number(settings.maxFotoMB) || 40) %>;
-  const MAX_VIDEO_MB = <%- JSON.stringify(Number(event.maxVideoMB) || 500) %>;
+  const MAX_VIDEO_MB = <%- JSON.stringify(Number(settings.maxVideoMB) || 500) %>;
   const MAX_FISIERE = <%- JSON.stringify(Number(settings.maxFisiere) || 100) %>;
   const $ = (id) => document.getElementById(id);
 

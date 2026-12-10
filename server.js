@@ -84,7 +84,7 @@ async function checkFiles(event, files) {
     const kind = fileKind(f.type, f.name);
     if (!kind) return `„${f.name}” nu e poză sau video.`;
     if (kind === "video" && !event.allowVideo) return "La acest eveniment se pot trimite doar poze.";
-    const maxMB = kind === "video" ? event.maxVideoMB || 500 : settings.maxFotoMB;
+    const maxMB = kind === "video" ? settings.maxVideoMB : settings.maxFotoMB;
     if (f.size > maxMB * 1024 * 1024) {
       return `„${f.name}” are peste ${maxMB} MB. ${kind === "video" ? "Încearcă un video mai scurt." : ""}`.trim();
     }
@@ -227,7 +227,8 @@ app.post("/api/upload-file/:slug", (req, res) => {
       if (!kind || (kind === "video" && !event.allowVideo)) {
         return res.status(400).json({ ok: false, error: "Tipul fișierului nu e acceptat." });
       }
-      const maxMB = kind === "video" ? event.maxVideoMB || 500 : (await getSettings()).maxFotoMB;
+      const s = await getSettings();
+      const maxMB = kind === "video" ? s.maxVideoMB : s.maxFotoMB;
       if (f.size > maxMB * 1024 * 1024) {
         return res.status(400).json({ ok: false, error: `Fișierul are peste ${maxMB} MB.` });
       }
@@ -379,11 +380,11 @@ app.get("/admin", async (req, res) => {
 
 app.post("/admin/events", async (req, res) => {
   try {
-    const { mireasa, mire, data, allowVideo, quotaGB, maxVideoMB } = req.body;
+    const { mireasa, mire, data, allowVideo, quotaGB } = req.body;
     if (!mireasa || !mire || !data) {
       return res.status(400).send("Completeaza toate campurile.");
     }
-    const ev = await digi.createEvent({ mireasa: mireasa.trim(), mire: mire.trim(), data, allowVideo: allowVideo === "on", quotaGB, maxVideoMB });
+    const ev = await digi.createEvent({ mireasa: mireasa.trim(), mire: mire.trim(), data, allowVideo: allowVideo === "on", quotaGB });
     res.redirect(`/admin/events/${ev.slug}`);
   } catch (err) {
     eroareAdmin(res, err, "crea evenimentul pe Digi Storage");
@@ -419,7 +420,6 @@ app.post("/admin/events/:slug", async (req, res) => {
     const b = req.body;
     const patch = {
       allowVideo: b.allowVideo === "on",
-      maxVideoMB: Number(b.maxVideoMB) > 0 ? Number(b.maxVideoMB) : 500,
       quotaGB: Number(b.quotaGB) > 0 ? Number(b.quotaGB) : null,
       indemn: String(b.indemn || "").trim().slice(0, 400),
     };

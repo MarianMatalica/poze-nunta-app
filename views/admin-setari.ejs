@@ -16,6 +16,16 @@
   </section>
 
   <section class="bloc">
+    <h2>Limite la trimitere</h2>
+    <p class="slab">Se aplică la toate nunțile. Invitatul află înainte să trimită dacă un fișier e prea mare sau dacă a ales prea multe.</p>
+    <div class="campuri">
+      <label class="c"><span>Mărime maximă pentru o poză</span><input type="number" name="maxFotoMB" value="<%= s.maxFotoMB %>" min="5" max="500" step="5" /><small>MB</small></label>
+      <label class="c"><span>Mărime maximă pentru o filmare</span><input type="number" name="maxVideoMB" value="<%= s.maxVideoMB %>" min="50" max="4000" step="50" /><small>MB</small></label>
+      <label class="c"><span>Câte fișiere poate trimite un invitat o dată</span><input type="number" name="maxFisiere" value="<%= s.maxFisiere %>" min="10" max="500" step="10" /><small>fișiere</small></label>
+    </div>
+  </section>
+
+  <section class="bloc">
     <h2>Textele</h2>
     <p class="slab">Tot ce văd invitații și mirii. În texte poți scrie {mireasa}, {mire}, {fotograf}, {site} sau {instagram}, iar în locul lor apar numele adevărate. Un câmp lăsat gol revine la textul inițial. Numerele (câte poze, cât ocupă) se scriu singure.</p>
   </section>
@@ -35,10 +45,6 @@
         <% if (s[cheie] !== initial) { %><small>Inițial: „<%= initial.replace(/\n/g, " ") %>”</small><% } %>
       </label>
     <% }) %>
-    <% if (i === 0) { %>
-      <label class="c"><span>Mărime maximă pentru o poză</span><input type="number" name="maxFotoMB" value="<%= s.maxFotoMB %>" min="5" step="5" /><small>MB</small></label>
-      <label class="c"><span>Câte fișiere poate trimite un invitat o dată</span><input type="number" name="maxFisiere" value="<%= s.maxFisiere %>" min="10" max="500" step="10" /><small>fișiere</small></label>
-    <% } %>
     </div>
   </details>
 <% }) %>
