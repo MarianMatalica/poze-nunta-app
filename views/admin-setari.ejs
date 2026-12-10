@@ -1,21 +1,32 @@
 <%- include("_antet", { titlu: "Setări", sectiune: "setari" }) %>
+<%
+  const idGrup = (i) => `texte-${i}`;
+  const schimbate = (g) => g.campuri.filter(([k, initial]) => s[k] !== initial).length;
+%>
 <h1>Setări</h1>
-<p class="sub">Ce scrii aici apare la toate evenimentele.</p>
+<p class="sub">Ce scrii aici apare la toate nunțile.</p>
 
 <% if (salvat) { %><p class="salvat">Am salvat setările. Se văd pe pagini în cel mult un minut.</p><% } %>
 
-<form method="POST" action="/admin/setari">
-  <section class="bloc">
+<nav class="cuprins" aria-label="Părțile setărilor">
+  <a href="#despre">Despre tine</a>
+  <a href="#limite">Limite</a>
+  <% TEXTE.forEach((g, i) => { %><a href="#<%= idGrup(i) %>"><%= g.grup.replace("Invitați · ", "") %></a><% }) %>
+  <a href="#asteptare">Pagina de așteptare</a>
+</nav>
+
+<form method="POST" action="/admin/setari" id="form-setari">
+  <section class="bloc" id="despre">
     <h2>Despre tine</h2>
     <div class="campuri">
       <label class="c"><span>Numele afișat</span><input type="text" name="fotograf" value="<%= s.fotograf %>" maxlength="60" /></label>
       <label class="c"><span>Instagram</span><input type="text" name="instagram" value="<%= s.instagram %>" maxlength="60" /><small>doar numele contului, fără @</small></label>
       <label class="c"><span>Site</span><input type="text" name="site" value="<%= s.site %>" maxlength="100" /></label>
-      <label class="c lat"><span>Câteva rânduri despre tine</span><textarea name="despre" maxlength="400"><%= s.despre %></textarea><small>Apare jos pe pagină, sub numele tău, lângă butoanele spre Instagram și site.</small></label>
+      <label class="c lat"><span>Câteva rânduri despre tine</span><textarea name="despre" maxlength="400"><%= s.despre %></textarea><small>Apare jos pe pagina invitaților, sub numele tău, lângă butoanele spre Instagram și site.</small></label>
     </div>
   </section>
 
-  <section class="bloc">
+  <section class="bloc" id="limite">
     <h2>Limite la trimitere</h2>
     <p class="slab">Se aplică la toate nunțile. Invitatul află înainte să trimită dacă un fișier e prea mare sau dacă a ales prea multe.</p>
     <div class="campuri">
@@ -25,31 +36,34 @@
     </div>
   </section>
 
-  <section class="bloc">
+  <section class="bloc texte-intro">
     <h2>Textele</h2>
-    <p class="slab">Tot ce văd invitații și mirii. În texte poți scrie {mireasa}, {mire}, {fotograf}, {site} sau {instagram}, iar în locul lor apar numele adevărate. Un câmp lăsat gol revine la textul inițial. Numerele (câte poze, cât ocupă) se scriu singure.</p>
+    <p class="slab">Tot ce văd invitații și mirii, în ordinea în care apare pe pagini. Poți scrie {mireasa}, {mire}, {fotograf}, {site} sau {instagram}, iar în locul lor apar numele adevărate. Un câmp lăsat gol revine la textul inițial. Numerele (câte poze, cât ocupă) se scriu singure.</p>
+    <label class="cauta"><span>Caută un text</span><input type="search" id="cauta" placeholder="de exemplu: cabină, mesaj, acord" autocomplete="off" /></label>
+    <p class="slab" id="cauta-gol" hidden>Niciun text nu se potrivește.</p>
   </section>
 
-<% TEXTE.forEach((g, i) => { %>
-  <details class="bloc texte"<%= i === 0 ? " open" : "" %>>
-    <summary><h2><%= g.grup %></h2></summary>
+<% TEXTE.forEach((g, i) => { const n = schimbate(g); %>
+  <details class="bloc texte" id="<%= idGrup(i) %>">
+    <summary>
+      <h2><%= g.grup %></h2>
+      <span class="eticheta"><%= g.campuri.length %> texte<%= n ? ` · ${n} schimbate` : "" %></span>
+    </summary>
+    <% if (g.despre) { %><p class="slab despre-grup"><%= g.despre %></p><% } %>
     <div class="campuri">
-    <% if (i === 0) { %>
-      <label class="c lat"><span>Textul de sub numele mirilor</span><textarea name="indemn" maxlength="400" rows="2"><%= s.indemn %></textarea><small>Fiecare eveniment poate avea textul lui, din setările evenimentului.</small></label>
-      <label class="c lat"><span>Acordul pe care îl bifează invitații</span><input type="text" name="acord" value="<%= s.acord %>" maxlength="200" /></label>
-    <% } %>
-    <% g.campuri.forEach(([cheie, initial, unde]) => { const lung = initial.length > 45 || initial.includes("\n"); %>
-      <label class="c lat"><span><%= unde %></span>
-        <% if (lung) { %><textarea name="<%= cheie %>" maxlength="600" rows="<%= initial.includes("\n") ? 3 : 2 %>" placeholder="<%= initial %>"><%= s[cheie] %></textarea>
-        <% } else { %><input type="text" name="<%= cheie %>" value="<%= s[cheie] %>" maxlength="120" placeholder="<%= initial %>" /><% } %>
-        <% if (s[cheie] !== initial) { %><small>Inițial: „<%= initial.replace(/\n/g, " ") %>”</small><% } %>
+    <% g.campuri.forEach(([cheie, initial, unde]) => { const lung = initial.length > 45 || initial.includes("\n"); const schimbat = s[cheie] !== initial; %>
+      <label class="c lat text-camp<%= schimbat ? " schimbat" : "" %>" data-cauta="<%= (unde + " " + initial + " " + s[cheie]).toLowerCase() %>">
+        <span><%= unde %><% if (schimbat) { %> <b class="pastila">schimbat</b><% } %></span>
+        <% if (lung) { %><textarea name="<%= cheie %>" maxlength="600" rows="<%= Math.min(6, Math.max(2, initial.split("\n").length + 1)) %>" placeholder="<%= initial %>"><%= s[cheie] %></textarea>
+        <% } else { %><input type="text" name="<%= cheie %>" value="<%= s[cheie] %>" maxlength="160" placeholder="<%= initial %>" /><% } %>
+        <% if (schimbat) { %><small>Inițial: „<%= initial.replace(/\n/g, " · ") %>” <button type="button" class="link-mic" data-initial="<%= initial %>">pune-l înapoi</button></small><% } %>
       </label>
     <% }) %>
     </div>
   </details>
 <% }) %>
 
-  <section class="bloc">
+  <section class="bloc" id="asteptare">
     <h2>Pagina de așteptare</h2>
     <div class="campuri">
       <label class="c lat"><span>Adresa paginii</span><input type="text" name="asteptare" value="<%= s.asteptare %>" maxlength="120" placeholder="goală: linkurile duc direct la server" />
@@ -58,8 +72,57 @@
     </div>
   </section>
 
-  <div class="actiuni"><button class="buton" type="submit">Salvează setările</button></div>
+  <div class="bara-salveaza">
+    <span id="nesalvat" hidden>Ai modificări nesalvate</span>
+    <button class="buton" type="submit">Salvează setările</button>
+  </div>
 </form>
+
+<script>
+(() => {
+  const form = document.getElementById("form-setari");
+  let schimbat = false;
+  form.addEventListener("input", () => { schimbat = true; document.getElementById("nesalvat").hidden = false; });
+  form.addEventListener("submit", () => { schimbat = false; });
+  window.addEventListener("beforeunload", (e) => { if (schimbat) { e.preventDefault(); e.returnValue = ""; } });
+
+  // „pune-l inapoi”: textul initial in camp
+  document.querySelectorAll("[data-initial]").forEach((b) => b.addEventListener("click", (e) => {
+    e.preventDefault();
+    const camp = b.closest("label").querySelector("input, textarea");
+    camp.value = b.dataset.initial;
+    form.dispatchEvent(new Event("input"));
+  }));
+
+  // un link din cuprins deschide grupul
+  const deschide = () => {
+    const el = location.hash && document.querySelector(location.hash);
+    if (el && el.tagName === "DETAILS") el.open = true;
+  };
+  window.addEventListener("hashchange", deschide);
+  deschide();
+
+  // cautarea: arata doar campurile care se potrivesc si deschide grupurile lor
+  const cauta = document.getElementById("cauta");
+  const grupuri = [...document.querySelectorAll("details.texte")];
+  cauta.addEventListener("input", () => {
+    const q = cauta.value.trim().toLowerCase();
+    let gasite = 0;
+    grupuri.forEach((g) => {
+      let n = 0;
+      g.querySelectorAll(".text-camp").forEach((c) => {
+        const ok = !q || c.dataset.cauta.includes(q);
+        c.hidden = !ok;
+        if (ok) n++;
+      });
+      g.hidden = q && !n;
+      if (q) g.open = n > 0;
+      gasite += n;
+    });
+    document.getElementById("cauta-gol").hidden = !q || gasite > 0;
+  });
+})();
+</script>
 </main>
 </body>
 </html>

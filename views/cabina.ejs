@@ -6,6 +6,7 @@
   const miri = `${event.mireasa} și ${event.mire}`;
   const site = String(settings.site || "").replace(/^https?:\/\//, "").replace(/\/$/, "");
   const pozaV = encodeURIComponent(event.cabinaPoza || event.coperta || "");
+  const T = (k) => text(settings, k, event);
 %><!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -24,13 +25,13 @@
 <main class="pagina cabina">
   <p class="inapoi"><a href="/u/<%= event.slug %>">← Înapoi la pozele pentru <%= miri %></a></p>
   <header>
-    <h1>Cabina foto</h1>
-    <p class="sub">Fă-ți poze sau alege-le din telefon. Le lipim lângă <%= miri %> și le poți pune direct în story.</p>
+    <h1><%= T("blocCabinaTitlu") %></h1>
+    <p class="sub"><%= T("cabinaSub") %></p>
   </header>
 
   <!-- 1. alegerea sablonului -->
   <section id="pas-sablon">
-    <h2>Cum să arate?</h2>
+    <h2><%= T("cabinaCum") %></h2>
     <div class="sabloane" id="sabloane"></div>
   </section>
 
@@ -38,10 +39,10 @@
   <section id="pas-poze" hidden>
     <h2 id="poze-titlu"></h2>
     <div class="surse">
-      <button type="button" class="buton" id="buton-camera">Fă pozele acum</button>
+      <button type="button" class="buton" id="buton-camera"><%= T("cabinaCamera") %></button>
       <label class="buton contur" id="buton-galerie">
         <input type="file" id="galerie" accept="image/*" multiple />
-        Alege din telefon
+        <%= T("cabinaGalerie") %>
       </label>
     </div>
     <p class="eroare" id="eroare-poze" role="alert"></p>
@@ -52,13 +53,13 @@
   <section id="pas-rezultat" hidden>
     <div class="aparat"><div class="fanta"></div><div class="iesire" id="iesire"><img id="rezultat" alt="Imaginea ta din cabina foto" /></div></div>
     <label class="camp">
-      <span>Numele tău <em>(opțional)</em></span>
+      <span><%= T("numeEticheta") %> <em>(opțional)</em></span>
       <input type="text" id="nume" maxlength="40" autocomplete="name" placeholder="apare pe poză și știu mirii de la cine e" />
     </label>
-    <label class="acord"><input type="checkbox" id="trimite-miri" checked /> <span>Trimite o copie și lui <%= miri %></span></label>
+    <label class="acord"><input type="checkbox" id="trimite-miri" checked /> <span><%= T("cabinaCopie") %></span></label>
     <div class="actiuni-rez">
-      <button type="button" class="buton" id="buton-story">Pune în story</button>
-      <a class="buton contur" id="buton-salveaza" download="cabina.jpg">Salvează în telefon</a>
+      <button type="button" class="buton" id="buton-story"><%= T("cabinaStory") %></button>
+      <a class="buton contur" id="buton-salveaza" download="cabina.jpg"><%= T("cabinaSalveaza") %></a>
       <button type="button" class="link" id="buton-alta">Fă alta</button>
     </div>
     <p class="stare" id="stare" role="status"></p>
@@ -94,7 +95,7 @@
   const SLUG = <%- JSON.stringify(event.slug) %>;
   const STIL = <%- JSON.stringify(event.cabinaStil || "verde") %>;
   const POZA_MIRI = <%- JSON.stringify(`/cb/${event.slug}?v=${pozaV}`) %>;
-  const INFO = <%- JSON.stringify({ miri: `${event.mireasa} & ${event.mire}`, data: dataFrumoasa, site }).replace(/</g, "\\u003c") %>;
+  const INFO = <%- JSON.stringify({ miri: `${event.mireasa} & ${event.mire}`, data: dataFrumoasa, site, amFost: T("cabinaAmFost") }).replace(/</g, "\\u003c") %>;
   const NUME_FISIER = <%- JSON.stringify(`cabina-${event.slug}.jpg`) %>;
   const D = window.CabinaDesen;
   const $ = (id) => document.getElementById(id);
@@ -303,7 +304,9 @@
 
   // numele apare pe poza (la „Doi polaroizi”), deci redesenam cand se schimba
   let t = null;
+  try { $("nume").value = localStorage.getItem("numeInvitat") || ""; } catch (e) {}
   $("nume").addEventListener("input", () => {
+    try { localStorage.setItem("numeInvitat", $("nume").value.trim()); } catch (e) {}
     clearTimeout(t);
     t = setTimeout(() => { trimisa = false; deseneazaFinal(); }, 400);
   });

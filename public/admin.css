@@ -219,3 +219,21 @@ details.texte[open] > summary { margin-bottom: 16px; }
 .stiluri label { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--linie); border-radius: 3px; cursor: pointer; font-size: 15px; background: #fff; }
 .stiluri label:has(input:checked) { border-color: var(--visiniu, #6e1f24); box-shadow: 0 0 0 1px var(--visiniu, #6e1f24); }
 .stiluri i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); flex: none; }
+
+/* Setari: cuprins, cautare, grupuri, bara de salvare */
+.cuprins { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
+.cuprins a { padding: 6px 12px; border: 1px solid var(--linie); border-radius: 16px; background: #fff; font-size: 14px; text-decoration: none; color: var(--text); }
+.cuprins a:hover { border-color: var(--visiniu); color: var(--visiniu); }
+.bloc { scroll-margin-top: 16px; }
+.cauta { display: block; margin-top: 14px; }
+.cauta span { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.cauta input { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid var(--linie); border-radius: 3px; background: #fff; }
+details.texte > summary { align-items: center; }
+details.texte > summary h2 { flex: 1; }
+details.texte .eticheta { font-size: 13px; color: var(--text-slab); white-space: nowrap; }
+details.texte .despre-grup { margin: -6px 0 14px; }
+.text-camp.schimbat input, .text-camp.schimbat textarea { border-color: var(--visiniu); }
+.pastila { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--visiniu); color: #fff; font-size: 11px; font-weight: 600; vertical-align: 1px; }
+.link-mic { background: none; border: 0; padding: 0; margin-left: 6px; font: inherit; color: var(--visiniu); text-decoration: underline; cursor: pointer; }
+.bara-salveaza { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 24px; padding: 14px 0; background: var(--fond); border-top: 1px solid var(--linie); }
+.bara-salveaza span { color: var(--visiniu); font-weight: 600; font-size: 14px; }

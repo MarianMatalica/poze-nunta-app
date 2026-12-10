@@ -171,7 +171,7 @@
         banda(ctx, -150, -h / 2 + 6, 150, 46, -28);
       });
       rotit(ctx, 665, 1270, -5, () => {
-        const h = polaroid(ctx, poze[0], 580, 540, st, info.al || "Am fost și noi", `${info.data} · ${info.site}`, info);
+        const h = polaroid(ctx, poze[0], 580, 540, st, info.al || info.amFost || "Am fost și noi", `${info.data} · ${info.site}`, info);
         banda(ctx, 150, -h / 2 + 6, 150, 46, 30);
       });
     },

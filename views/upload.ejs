@@ -9,6 +9,10 @@
   // numele nu se rup si nu ies din ecran: marimea se potriveste dupa cel mai lung rand
   const lungNume = Math.max(String(event.mireasa).length, String(event.mire).length + 3, 6);
   const marimeNume = `clamp(30px, ${Math.min(17, 150 / lungNume).toFixed(2)}vw, 92px)`;
+  const cuCabina = !!(event.cabinaPornita && (event.cabinaPoza || event.coperta));
+  const randuri = (k) => T(k).split("\n").map((x) => x.trim()).filter(Boolean);
+  const ideiPoze = randuri("ideiPoze");
+  const ideiMesaj = T("ideiMesaj").split("\n").map((r) => { const [a, ...b] = r.split("|"); const inc = b.join("|").replace(/^\s+/, ""); return [a.trim(), inc ? inc.replace(/\s*$/, " ") : ""]; }).filter(([a]) => a);
 %><!DOCTYPE html>
 <html lang="ro">
 <head>
@@ -31,41 +35,95 @@
   <header class="cuplu<%= event.coperta ? ' cu-coperta' : '' %>">
     <h1 style="font-size:<%= marimeNume %>"><span><%= event.mireasa %></span><span class="si">&amp; <%= event.mire %></span></h1>
     <p class="data"><%= dataFrumoasa %></p>
-    <p class="indemn"><%= event.indemn || settings.indemn %> <%= T(cuVideo ? "ajungVideo" : "ajungPoze") %></p>
+    <p class="indemn"><%= event.indemn || T("indemn") %> <%= T(cuVideo ? "ajungVideo" : "ajungPoze") %></p>
   </header>
 
-  <form class="trimite" id="form-poze" novalidate>
-    <label class="alege" id="alege">
-      <input type="file" id="fisiere" multiple accept="<%= cuVideo ? 'image/*,video/*' : 'image/*' %>" />
-      <strong id="alege-titlu"><%= T(cuVideo ? "alegeVideo" : "alegePoze") %></strong>
-      <small id="alege-detalii"><%= T("alegeDetalii") %></small>
-    </label>
+  <!-- cele trei lucruri pe care le poate face invitatul -->
+  <nav class="alegeri" aria-labelledby="intrebare">
+    <p class="intrebare" id="intrebare"><%= T("intrebare") %></p>
+    <a href="#poze" class="alegere a-poze">
+      <span class="semn" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></span>
+      <span class="ce"><strong><%= T(cuVideo ? "blocVideoTitlu" : "blocPozeTitlu") %></strong><small><%= T("blocPozeSub") %></small></span>
+      <span class="sageata" aria-hidden="true">→</span>
+    </a>
+    <% if (cuCabina) { %>
+    <a href="#cabina" class="alegere a-cabina">
+      <span class="semn" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="1"/><path d="M9 7h6M9 12h6M9 17h6"/></svg></span>
+      <span class="ce"><strong><%= T("blocCabinaTitlu") %></strong><small><%= T("blocCabinaSub") %></small></span>
+      <span class="sageata" aria-hidden="true">→</span>
+    </a>
+    <% } %>
+    <a href="#mesaj" class="alegere a-mesaj">
+      <span class="semn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M12 13.2l-2.6-2.4a1.6 1.6 0 0 1 2.6-1.9 1.6 1.6 0 0 1 2.6 1.9z"/></svg></span>
+      <span class="ce"><strong><%= T("blocMesajTitlu") %></strong><small><%= T("blocMesajSub") %></small></span>
+      <span class="sageata" aria-hidden="true">→</span>
+    </a>
+  </nav>
 
-    <label class="camp">
-      <span><%= T("numeEticheta") %> <em>(opțional)</em></span>
-      <input type="text" id="nume" autocomplete="name" maxlength="60" placeholder="<%= T("numeIndiciu") %>" />
-    </label>
+  <!-- 1. pozele -->
+  <section class="bloc-mare b-poze" id="poze" aria-labelledby="titlu-poze">
+    <h2 id="titlu-poze"><span class="nr" aria-hidden="true">1</span><%= T("pozeTitlu") %></h2>
+    <form class="trimite" id="form-poze" novalidate>
+      <label class="alege" id="alege">
+        <input type="file" id="fisiere" multiple accept="<%= cuVideo ? 'image/*,video/*' : 'image/*' %>" />
+        <span class="plus" aria-hidden="true">+</span>
+        <strong id="alege-titlu"><%= T(cuVideo ? "alegeVideo" : "alegePoze") %></strong>
+        <small id="alege-detalii"><%= T("alegeDetalii") %></small>
+      </label>
 
-    <label class="acord">
-      <input type="checkbox" id="acord" />
-      <span><%= settings.acord %></span>
-    </label>
+      <div class="alese" id="alese" hidden>
+        <div class="grila" id="grila"></div>
+        <p class="total" id="total"></p>
+      </div>
 
-    <button type="submit" class="buton" id="buton-trimite"><%= T("butonTrimite") %></button>
-    <p class="eroare" id="eroare-poze" role="alert"></p>
-  </form>
+      <% if (ideiPoze.length) { %>
+      <div class="idei" id="idei-poze">
+        <p><%= T("ideiTitlu") %></p>
+        <div class="chips">
+          <% ideiPoze.forEach((x) => { %><button type="button" class="chip" data-adauga><%= x %></button><% }) %>
+        </div>
+      </div>
+      <% } %>
 
-  <% if (event.cabinaPornita && (event.cabinaPoza || event.coperta)) { %>
-  <a class="spre-cabina" href="/cabina/<%= event.slug %>">
-    <span class="fasie" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span><strong>Cabina foto</strong><small>Fă-ți 1–3 poze și le lipim lângă <%= miri %>. Gata de pus în story.</small></span>
-  </a>
+      <div class="dupa-alegere" id="dupa-alegere" hidden>
+        <label class="camp">
+          <span><%= T("numeEticheta") %> <em>(opțional)</em></span>
+          <input type="text" id="nume" autocomplete="name" maxlength="60" placeholder="<%= T("numeIndiciu") %>" />
+        </label>
+        <label class="acord">
+          <input type="checkbox" id="acord" />
+          <span><%= T("acord") %></span>
+        </label>
+        <div class="lipit">
+          <button type="submit" class="buton" id="buton-trimite"><%= T("butonTrimite") %></button>
+          <p class="eroare" id="eroare-poze" role="alert"></p>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- 2. cabina -->
+  <% if (cuCabina) { %>
+  <section class="bloc-mare b-cabina" id="cabina" aria-labelledby="titlu-cabina">
+    <h2 id="titlu-cabina"><span class="nr" aria-hidden="true">2</span><%= T("blocCabinaTitlu") %></h2>
+    <div class="cabina-rand">
+      <span class="fasie" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <p><%= T("cabinaText") %></p>
+    </div>
+    <a class="buton" href="/cabina/<%= event.slug %>"><%= T("cabinaButon") %></a>
+  </section>
   <% } %>
 
-  <section class="mesaj" aria-labelledby="titlu-mesaj">
-    <h2 id="titlu-mesaj"><%= T("mesajTitlu") %></h2>
-    <p><%= T("mesajIntro") %></p>
+  <!-- 3. mesajul -->
+  <section class="bloc-mare b-mesaj" id="mesaj" aria-labelledby="titlu-mesaj">
+    <h2 id="titlu-mesaj"><span class="nr" aria-hidden="true"><%= cuCabina ? 3 : 2 %></span><%= T("mesajTitlu") %></h2>
+    <p class="intro"><%= T("mesajIntro") %></p>
     <form id="form-mesaj" novalidate>
+      <% if (ideiMesaj.length) { %>
+      <div class="chips" data-pentru="text-mesaj">
+        <% ideiMesaj.forEach(([eticheta, inceput]) => { %><button type="button" class="chip" data-inceput="<%= inceput %>"><%= eticheta %></button><% }) %>
+      </div>
+      <% } %>
       <label class="camp">
         <span><%= T("mesajEticheta") %></span>
         <textarea id="text-mesaj" maxlength="2000"></textarea>
@@ -74,11 +132,12 @@
         <span><%= T("semnaturaEticheta") %> <em>(opțional)</em></span>
         <input type="text" id="nume-mesaj" maxlength="80" placeholder="<%= T("semnaturaIndiciu") %>" />
       </label>
-      <button type="submit" class="buton contur" id="buton-mesaj"><%= T("butonMesaj") %></button>
+      <button type="submit" class="buton" id="buton-mesaj"><%= T("butonMesaj") %></button>
       <p class="eroare" id="eroare-mesaj" role="alert"></p>
     </form>
     <div class="multumim-mesaj" id="multumim-mesaj" hidden>
       <%= T("mesajAjuns") %>
+      <button type="button" class="link" id="inca-un-mesaj"><%= T("mesajIncaUnul") %></button>
     </div>
   </section>
 
@@ -104,20 +163,35 @@
     <p class="gata-text" id="f-gata" hidden></p>
     <ul class="lista-mari" id="f-lista" hidden></ul>
     <p class="gata-text" id="f-dupa" hidden></p>
+
+    <!-- mesaj scris cat se trimit pozele; pleaca separat -->
+    <div class="f-mesaj" id="f-mesaj" hidden>
+      <p class="f-mesaj-titlu" id="f-mesaj-titlu"><%= T("trimitereMesajTitlu") %></p>
+      <% if (ideiMesaj.length) { %>
+      <div class="chips" data-pentru="f-mesaj-text">
+        <% ideiMesaj.forEach(([eticheta, inceput]) => { %><button type="button" class="chip" data-inceput="<%= inceput %>"><%= eticheta %></button><% }) %>
+      </div>
+      <% } %>
+      <textarea id="f-mesaj-text" maxlength="2000" aria-label="<%= T("mesajEticheta") %>"></textarea>
+      <button type="button" class="buton contur" id="f-mesaj-buton"><%= T("butonMesaj") %></button>
+      <p class="eroare" id="f-mesaj-eroare" role="alert"></p>
+    </div>
+    <p class="f-mesaj-gata" id="f-mesaj-gata" hidden><%= T("trimitereMesajGata") %></p>
+
     <div class="butoane" id="f-butoane"></div>
     <p class="insta" id="f-insta" hidden><%= T("trimitereInsta") %> <a href="https://instagram.com/<%= settings.instagram %>" target="_blank" rel="noopener">@<%= settings.instagram %></a></p>
   </div>
 </div>
-
 <script>
 (() => {
   const SLUG = <%- JSON.stringify(event.slug) %>;
   const CU_VIDEO = <%- JSON.stringify(cuVideo) %>;
   const MIRI = <%- JSON.stringify(miri) %>;
-  const TX = <%- JSON.stringify({ alegePoze: T("alegePoze"), alegeVideo: T("alegeVideo"), alegeDetalii: T("alegeDetalii"), gata: T("trimitereGata"), buton: T("butonTrimite"), nota: T("trimitereNota") }).replace(/</g, "\\u003c") %>;
+  const TX = <%- JSON.stringify({ alegePoze: T("alegePoze"), alegeVideo: T("alegeVideo"), alegeDetalii: T("alegeDetalii"), gata: T("trimitereGata"), buton: T("butonTrimite"), nota: T("trimitereNota"), mesajCat: T("trimitereMesajTitlu"), mesajDupa: T("trimitereMesajDupa"), adauga: T("adaugaAltele"), gataCabina: T("gataCabina"), maiTrimite: T("gataMaiTrimite") }).replace(/</g, "\\u003c") %>;
   const MAX_FOTO_MB = <%- JSON.stringify(Number(settings.maxFotoMB) || 40) %>;
   const MAX_VIDEO_MB = <%- JSON.stringify(Number(settings.maxVideoMB) || 500) %>;
   const MAX_FISIERE = <%- JSON.stringify(Number(settings.maxFisiere) || 100) %>;
+  const CU_CABINA = <%- JSON.stringify(cuCabina) %>;
   const $ = (id) => document.getElementById(id);
 
   // 1 poză, 2 poze, 20 de poze
@@ -137,25 +211,102 @@
   let alese = [];
   let ramase = [];        // cele peste limita de fisiere, de trimis dupa
   let nesalvate = false;  // sunt fisiere alese si netrimise (intrebam la reincarcare)
-  function afiseazaAlese() {
-    const total = alese.reduce((s, f) => s + f.size, 0);
-    if (alese.length) {
-      $("alege-titlu").textContent = descriere(alese);
-      $("alege-detalii").textContent = `${mb(total)}, apasă ca să alegi altele`;
-      $("alege").classList.add("are-fisiere");
+  const ARATA_MAX = 30;   // miniaturi aratate deodata, ca telefonul sa nu se ingreuneze
+  let arataToate = false;
+  const urluri = new Map();
+  const cheieF = (x) => `${x.name}|${x.size}|${x.lastModified}`;
+  const urlPentru = (x) => {
+    if (!urluri.has(x)) urluri.set(x, URL.createObjectURL(x));
+    return urluri.get(x);
+  };
+  function curataUrluri() {
+    for (const [x, u] of urluri) if (!alese.includes(x) && !ramase.includes(x)) { URL.revokeObjectURL(u); urluri.delete(x); }
+  }
+
+  function patrat(x) {
+    const d = document.createElement("div");
+    d.className = "mini";
+    if (eVideo(x)) {
+      d.classList.add("video");
+      const v = document.createElement("video");
+      v.src = urlPentru(x) + "#t=0.1";
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "metadata";
+      d.append(v);
     } else {
-      $("alege-titlu").textContent = CU_VIDEO ? TX.alegeVideo : TX.alegePoze;
-      $("alege-detalii").textContent = TX.alegeDetalii;
-      $("alege").classList.remove("are-fisiere");
+      const img = document.createElement("img");
+      img.src = urlPentru(x);
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.onerror = () => { img.remove(); d.classList.add("fara-previzualizare"); };
+      d.append(img);
     }
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "scoate";
+    b.setAttribute("aria-label", `Scoate ${x.name}`);
+    b.textContent = "✕";
+    b.addEventListener("click", () => {
+      alese = alese.filter((y) => y !== x);
+      nesalvate = alese.length > 0;
+      afiseazaAlese();
+    });
+    d.append(b);
+    return d;
+  }
+
+  function afiseazaAlese() {
+    const total = alese.reduce((s, x) => s + x.size, 0);
+    const are = alese.length > 0;
+    $("alege").hidden = are;
+    $("alese").hidden = !are;
+    $("dupa-alegere").hidden = !are;
+    const grila = $("grila");
+    const vizibile = arataToate ? alese : alese.slice(0, ARATA_MAX);
+    const copii = vizibile.map(patrat);
+    if (alese.length > vizibile.length) {
+      const mai = document.createElement("button");
+      mai.type = "button";
+      mai.className = "mini mai-multe";
+      mai.textContent = `+${alese.length - vizibile.length}`;
+      mai.setAttribute("aria-label", "Arată toate");
+      mai.addEventListener("click", () => { arataToate = true; afiseazaAlese(); });
+      copii.push(mai);
+    }
+    if (are) {
+      const plus = document.createElement("button");
+      plus.type = "button";
+      plus.className = "mini adauga";
+      plus.innerHTML = "<span>+</span><small></small>";
+      plus.querySelector("small").textContent = TX.adauga;
+      plus.addEventListener("click", () => input.click());
+      copii.push(plus);
+    }
+    grila.replaceChildren(...copii);
+    $("total").textContent = are ? `${descriere(alese)} · ${mb(total)}` : "";
+    $("buton-trimite").textContent = are ? `${TX.buton} ${descriere(alese)}` : TX.buton;
+    curataUrluri();
   }
   input.addEventListener("change", () => {
-    alese = Array.from(input.files);
+    const vazute = new Set(alese.map(cheieF));
+    const noi = Array.from(input.files).filter((x) => !vazute.has(cheieF(x)));
+    alese = alese.concat(noi);
+    input.value = "";
     ramase = [];
     nesalvate = alese.length > 0;
     afiseazaAlese();
     $("eroare-poze").textContent = "";
+    if (noi.length) $("poze").scrollIntoView({ behavior: "smooth", block: "start" });
   });
+  document.querySelectorAll("[data-adauga]").forEach((b) => b.addEventListener("click", () => input.click()));
+
+  // numele se tine minte pe telefon (si il foloseste si cabina)
+  const numeIn = $("nume");
+  try { numeIn.value = localStorage.getItem("numeInvitat") || ""; } catch (e) {}
+  numeIn.addEventListener("input", () => { try { localStorage.setItem("numeInvitat", numeIn.value.trim()); } catch (e) {} });
+
   const preaMare = (f) => f.size > (eVideo(f) ? MAX_VIDEO_MB : MAX_FOTO_MB) * 1024 * 1024;
 
   // ---------- fereastra ----------
@@ -179,6 +330,9 @@
     f.dupa.hidden = !o.dupa;
     f.dupa.textContent = o.dupa || "";
     f.insta.hidden = !o.insta;
+    $("f-mesaj").hidden = !o.mesaj || mesajFereastra;
+    $("f-mesaj-titlu").textContent = o.progres ? TX.mesajCat : TX.mesajDupa;
+    $("f-mesaj-gata").hidden = !o.mesaj || !mesajFereastra;
     butoane(o.butoane || []);
   }
   function butoane(lista) {
@@ -255,7 +409,7 @@
   }
 
   function stareTrimite() {
-    arata({ titlu: "Se trimit", progres: true, nota: TX.nota, butoane: [{ text: "Oprește trimiterea", contur: true, fn: intreabaOprire }] });
+    arata({ titlu: "Se trimit", progres: true, nota: TX.nota, mesaj: true, butoane: [{ text: "Oprește trimiterea", contur: true, fn: intreabaOprire }] });
   }
   function intreabaOprire() {
     f.dupa.hidden = false;
@@ -322,8 +476,9 @@
       const t = items.length === 1 ? (eVideo(items[0].file) ? "Filmarea a ajuns" : "Poza a ajuns") : `${descriere(items.map((x) => x.file))} au ajuns`;
       const b = [];
       if (ramase.length) b.push({ text: `Trimite și celelalte ${ramase.length}`, fn: () => pregateste(ramase.splice(0, MAX_FISIERE)) });
-      b.push({ text: "Trimite și altele", contur: !!ramase.length, fn: ramase.length ? alegeAltele : inchide });
-      arata({ titlu: "Au ajuns", text: `${t} la ${MIRI}. ${TX.gata}`, insta: true, butoane: b });
+      if (CU_CABINA) b.push({ text: TX.gataCabina, contur: !!ramase.length, fn: () => { nesalvate = false; location.href = `/cabina/${encodeURIComponent(SLUG)}`; } });
+      b.push({ text: TX.maiTrimite, contur: !!ramase.length || CU_CABINA, fn: alegeAltele });
+      arata({ titlu: "Au ajuns", text: `${t} la ${MIRI}. ${TX.gata}`, insta: true, mesaj: true, butoane: b });
     } else {
       arata({
         titlu: "N-au ajuns toate",
@@ -405,29 +560,64 @@
   });
 
   // ---------- mesajul ----------
-  $("form-mesaj").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const err = $("eroare-mesaj");
-    err.textContent = "";
-    const text = $("text-mesaj").value.trim();
-    if (text.length < 2) { err.textContent = "Scrie câteva cuvinte înainte să trimiți."; return; }
-    const btn = $("buton-mesaj");
-    btn.disabled = true;
+  let mesajFereastra = false;
+  async function trimiteMesaj(text, semnatura) {
+    if (text.length < 2) return "Scrie câteva cuvinte înainte să trimiți.";
     try {
       const res = await fetch(`/api/message/${SLUG}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, nume: $("nume-mesaj").value.trim() || $("nume").value.trim() }),
+        body: JSON.stringify({ text, nume: semnatura }),
       });
       const json = await res.json();
-      if (!json.ok) { err.textContent = json.error; return; }
-      $("form-mesaj").hidden = true;
-      $("multumim-mesaj").hidden = false;
+      return json.ok ? null : json.error;
     } catch (ex) {
-      err.textContent = "Mesajul n-a plecat. Verifică semnalul și încearcă din nou.";
-    } finally {
-      btn.disabled = false;
+      return "Mesajul n-a plecat. Verifică semnalul și încearcă din nou.";
     }
+  }
+
+  // butoanele „o urare”, „o amintire”: pun inceputul in caseta
+  document.querySelectorAll("[data-inceput]").forEach((b) => b.addEventListener("click", () => {
+    const t = $(b.parentElement.dataset.pentru);
+    const inceput = b.dataset.inceput;
+    t.value = t.value.trim() ? `${t.value.replace(/\s*$/, "")}\n${inceput}` : inceput;
+    t.focus();
+    t.setSelectionRange(t.value.length, t.value.length);
+    b.classList.add("folosit");
+  }));
+
+  $("form-mesaj").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("eroare-mesaj");
+    err.textContent = "";
+    const btn = $("buton-mesaj");
+    btn.disabled = true;
+    const eroare = await trimiteMesaj($("text-mesaj").value.trim(), $("nume-mesaj").value.trim() || numeIn.value.trim());
+    btn.disabled = false;
+    if (eroare) { err.textContent = eroare; return; }
+    $("form-mesaj").hidden = true;
+    $("multumim-mesaj").hidden = false;
+  });
+  $("inca-un-mesaj").addEventListener("click", () => {
+    $("text-mesaj").value = "";
+    document.querySelectorAll(".b-mesaj .chip").forEach((c) => c.classList.remove("folosit"));
+    $("multumim-mesaj").hidden = true;
+    $("form-mesaj").hidden = false;
+    $("text-mesaj").focus();
+  });
+
+  // mesajul din fereastra, scris cat se trimit pozele
+  $("f-mesaj-buton").addEventListener("click", async () => {
+    const err = $("f-mesaj-eroare");
+    err.textContent = "";
+    const btn = $("f-mesaj-buton");
+    btn.disabled = true;
+    const eroare = await trimiteMesaj($("f-mesaj-text").value.trim(), numeIn.value.trim());
+    btn.disabled = false;
+    if (eroare) { err.textContent = eroare; return; }
+    mesajFereastra = true;
+    $("f-mesaj").hidden = true;
+    $("f-mesaj-gata").hidden = false;
   });
 })();
 </script>

@@ -1019,22 +1019,25 @@ app.get("/m/:slug/tot.zip", async (req, res) => {
     archive.append(await pdfPentru(event), { name: "Mesaje.pdf" });
     await once(archive, "entry");
     const lipsa = [];
-    const pune = async (folder, dosar, lista) => {
+    // fiecare invitat are folderul lui, cu pozele si filmarile lui; cei fara nume stau in „Fara nume”
+    const dosarInvitat = (x) => (x.de === "Fără nume" ? "Fara nume" : x.de).replace(/[\\/:*?"<>|]/g, "").trim() || "Fara nume";
+    const pune = async (folder, lista) => {
       for (const x of lista) {
         if (oprit) return;
+        const nume = `${dosarInvitat(x)}/${x.n}`;
         try {
           const r = await fetch(await digi.fileLink(`${folder}/${x.n}`));
           if (!r.ok || !r.body) throw new Error(String(r.status));
-          archive.append(Readable.fromWeb(r.body), { name: `${dosar}/${x.n}`, date: x.t ? new Date(x.t) : undefined });
+          archive.append(Readable.fromWeb(r.body), { name: nume, date: x.t ? new Date(x.t) : undefined });
           await once(archive, "entry");
         } catch (e) {
           console.error("Arhiva, fisier:", x.n, e.message);
-          lipsa.push(`${dosar}/${x.n}`);
+          lipsa.push(nume);
         }
       }
     };
-    await pune(f.foto, "Poze", g.foto);
-    await pune(f.video, "Filmari", g.video);
+    await pune(f.foto, g.foto);
+    await pune(f.video, g.video);
     if (lipsa.length && !oprit) {
       archive.append(`Aceste fișiere nu au putut fi puse în arhivă. Le găsiți pe pagina voastră:\n\n${lipsa.join("\n")}\n`, { name: "Lipsesc.txt" });
     }

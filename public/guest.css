@@ -97,7 +97,7 @@ a { color: var(--visiniu); }
 
 /* ---------- Trimiterea pozelor ---------- */
 .trimite {
-  margin-top: 32px;
+  margin-top: 20px;
 }
 
 .alege {
@@ -238,31 +238,12 @@ textarea {
 
 .eroare:empty { display: none; }
 
-/* ---------- Mesaj pentru miri ---------- */
-.mesaj {
-  margin: 56px -24px 0;
-  padding: 40px 24px 44px;
-  background: var(--panou);
-}
-
 h2 {
   margin: 0;
   font-family: var(--serif);
   font-weight: 400;
   font-size: 32px;
   line-height: 1.1;
-}
-
-.mesaj p {
-  margin: 10px 0 0;
-  color: var(--text-slab);
-}
-
-.multumim-mesaj {
-  margin-top: 20px;
-  padding: 18px 20px;
-  background: var(--hartie);
-  border-left: 3px solid var(--visiniu);
 }
 
 /* ---------- Fotograful ---------- */
@@ -404,20 +385,107 @@ h2 {
 .lista-mari li + li { margin-top: 6px; }
 .butoane .buton + .buton { margin-top: 10px; }
 
-/* ---------- Legatura spre cabina foto ---------- */
-.spre-cabina {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  margin: 28px 0 40px;
-  padding: 18px 20px;
+
+/* ---------- Cele trei alegeri de sus ---------- */
+.alegeri { margin: 34px 0 8px; display: grid; gap: 10px; }
+.intrebare { margin: 0 0 4px; font-weight: 600; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-slab); }
+.alegere {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 16px 16px 14px;
   background: var(--hartie);
   border: 1px solid var(--linie);
-  border-radius: 3px;
+  border-radius: 10px;
   color: var(--text);
   text-decoration: none;
+  transition: transform 0.12s, border-color 0.15s;
 }
-.spre-cabina strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--visiniu); }
-.spre-cabina small { display: block; font-size: 15px; color: var(--text-slab); line-height: 1.4; }
-.spre-cabina .fasie { flex: none; display: grid; gap: 4px; padding: 5px; background: #fff; border: 1px solid var(--linie); transform: rotate(-4deg); }
-.spre-cabina .fasie i { width: 34px; height: 24px; background: var(--panou); }
+.alegere:active { transform: scale(0.985); }
+.alegere:hover { border-color: var(--text); }
+.alegere .semn { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--visiniu); }
+.alegere .semn svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.alegere .ce { flex: 1; min-width: 0; }
+.alegere strong { display: block; font-family: var(--serif); font-weight: 400; font-size: 23px; line-height: 1.15; }
+.alegere small { display: block; color: var(--text-slab); font-size: 15px; line-height: 1.35; margin-top: 2px; }
+.alegere .sageata { flex: none; font-size: 22px; color: var(--visiniu); }
+.a-poze { border: 2px solid var(--visiniu); }
+.a-cabina .semn { background: #8a6a2f; }
+.a-mesaj .semn { background: #3f5a4c; }
+
+/* ---------- Blocurile mari ---------- */
+.bloc-mare {
+  margin: 28px -10px 0;
+  padding: 26px 20px 28px;
+  border-radius: 14px;
+  background: var(--hartie);
+  border: 1px solid var(--linie);
+  scroll-margin-top: 14px;
+}
+.bloc-mare h2 { display: flex; align-items: center; gap: 12px; font-size: 30px; }
+.bloc-mare .nr { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--visiniu); color: #fff; font: 600 17px/1 var(--sans); }
+.b-poze { border: 2px solid var(--visiniu); }
+.b-cabina { background: #f6ede0; border-color: #d9c49e; }
+.b-cabina .nr { background: #8a6a2f; }
+.b-mesaj { background: var(--panou); }
+.b-mesaj .nr { background: #3f5a4c; }
+.b-mesaj .intro { margin: 10px 0 0; color: var(--text-slab); }
+@media (min-width: 608px) { .bloc-mare { margin-left: 0; margin-right: 0; padding: 30px 28px; } }
+
+.alege { border-style: dashed; border-width: 2px; text-align: center; padding: 30px 20px; background: var(--fond); }
+.alege .plus { display: grid; place-items: center; width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 50%; background: var(--visiniu); color: #fff; font-size: 34px; line-height: 1; }
+
+/* ---------- Pozele alese ---------- */
+.grila { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+@media (min-width: 480px) { .grila { grid-template-columns: repeat(5, 1fr); } }
+.mini { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--panou); animation: apare 0.25s ease-out both; }
+.mini img, .mini video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mini.video::after { content: "▶"; position: absolute; left: 6px; bottom: 4px; color: #fff; font-size: 13px; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+.mini.fara-previzualizare::before { content: "poză"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-slab); font-size: 13px; }
+.mini .scoate { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(28,38,36,0.72); color: #fff; font-size: 13px; line-height: 26px; padding: 0; cursor: pointer; }
+.mini.adauga, .mini.mai-multe { border: 2px dashed var(--linie); background: transparent; color: var(--visiniu); font: 600 15px/1.2 var(--sans); cursor: pointer; display: grid; place-content: center; text-align: center; gap: 2px; }
+.mini.adauga span { font-size: 28px; line-height: 1; }
+.mini.adauga small { font-size: 12px; color: var(--text-slab); }
+.mini.mai-multe { font-size: 20px; }
+@keyframes apare { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+.total { margin: 10px 0 0; font-weight: 600; color: var(--visiniu); }
+
+/* ---------- Idei (butoane mici) ---------- */
+.idei { margin-top: 20px; }
+.idei p { margin: 0 0 8px; font-size: 15px; color: var(--text-slab); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.idei .chips { margin-top: 0; }
+.chip { padding: 8px 14px; border-radius: 20px; border: 1px solid var(--linie); background: var(--fond); color: var(--text); font: 15px/1.2 var(--sans); cursor: pointer; transition: background 0.15s; }
+.chip:hover { border-color: var(--text); }
+.chip:active { transform: scale(0.97); }
+.b-mesaj .chip, .f-mesaj .chip { background: var(--hartie); }
+.chips .chip.folosit { background: var(--visiniu); border-color: var(--visiniu); color: #fff; }
+
+/* butonul de trimis sta lipit jos cat derulezi prin poze */
+.lipit { position: sticky; bottom: 0; margin: 0 -20px; padding: 4px 20px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--hartie) 22%); }
+.lipit .buton { box-shadow: 0 8px 20px rgba(110,31,36,0.25); }
+.dupa-alegere .camp:first-child { margin-top: 22px; }
+
+/* ---------- Cabina ---------- */
+.cabina-rand { display: flex; gap: 18px; align-items: center; margin-top: 16px; }
+.cabina-rand p { margin: 0; }
+.fasie { flex: none; display: grid; gap: 4px; padding: 5px 5px 12px; background: #fff; border: 1px solid #d9c49e; transform: rotate(-5deg); box-shadow: 0 6px 14px rgba(0,0,0,0.12); }
+.fasie i { width: 40px; height: 28px; background: #e6d8bf; }
+.b-cabina .buton { text-align: center; text-decoration: none; background: #8a6a2f; }
+.b-cabina .buton:hover { background: #6f5424; }
+
+/* ---------- Mesajul ---------- */
+.b-mesaj .buton { background: #3f5a4c; }
+.b-mesaj .buton:hover { background: #2f463a; }
+.multumim-mesaj { margin-top: 20px; padding: 18px 20px; background: var(--hartie); border-left: 3px solid #3f5a4c; }
+.link { display: block; margin-top: 8px; padding: 0; background: none; border: 0; font: inherit; color: var(--visiniu); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- Mesajul din fereastra de trimitere ---------- */
+.foaie { max-height: 94vh; overflow-y: auto; }
+.f-mesaj { margin-top: 22px; padding: 18px 16px; border-radius: 10px; background: var(--panou); }
+.f-mesaj-titlu { margin: 0; font-family: var(--serif); font-size: 22px; line-height: 1.2; }
+.f-mesaj .chips { margin-top: 10px; }
+.f-mesaj textarea { margin-top: 12px; min-height: 90px; background: var(--hartie); }
+.f-mesaj .buton { margin-top: 10px; padding: 12px 16px; }
+.f-mesaj-gata { margin: 18px 0 0; padding: 14px 16px; background: var(--panou); border-left: 3px solid #3f5a4c; }
+
+.fotograf { padding-top: 56px; }
+@media (prefers-reduced-motion: reduce) { .mini { animation: none; } }
