@@ -21,10 +21,10 @@
 <title><%= event.mireasa %> &amp; <%= event.mire %> — de la invitați</title>
 <meta name="robots" content="noindex, nofollow" />
 <meta name="referrer" content="no-referrer" />
-<meta name="theme-color" content="#eef1ec" />
+<meta name="theme-color" content="<%= temaPaleta(event).fond %>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
 <style>
   :root { --fond:#eef1ec; --panou:#e1e7de; --text:#1c2624; --slab:#4b5753; --linie:#a9b59a; --visiniu:#6e1f24; --serif:"Gloock",Georgia,serif; --sans:"Hanken Grotesk",system-ui,-apple-system,sans-serif; }
   * { box-sizing: border-box; }
@@ -43,7 +43,7 @@
   .linie { width:56px; height:1px; background:var(--linie); margin:30px auto 18px; border:0; }
   .data { margin:0; color:var(--slab); letter-spacing:.02em; }
   .intro { max-width:30em; margin:22px auto 0; font-size:19px; }
-  nav.sari { position:sticky; top:0; z-index:5; background:rgba(238,241,236,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--linie); }
+  nav.sari { position:sticky; top:0; z-index:5; background:var(--fond-sticla, rgba(238,241,236,.94)); backdrop-filter:blur(8px); border-bottom:1px solid var(--linie); }
   nav.sari .lat { display:flex; justify-content:center; gap:32px; overflow-x:auto; padding-top:14px; padding-bottom:14px; }
   nav.sari a { color:var(--text); text-decoration:none; white-space:nowrap; }
   nav.sari a span { color:var(--slab); margin-left:6px; }
@@ -52,18 +52,19 @@
   section > h2, section > .sub { text-align:center; }
   section h2 { font-family:var(--serif); font-weight:400; font-size:clamp(32px,5vw,48px); line-height:1.05; margin:0 0 8px; }
   section .sub { color:var(--slab); margin:0 0 28px; }
-  .pm-bloc { --pm-card:#e1e7de; --pm-linie:#a9b59a; }
+  .pm-bloc { --pm-card:var(--panou); --pm-linie:var(--linie); }
   .pm-mesaj blockquote { font-family:var(--serif); font-size:21px; line-height:1.4; }
   .pm-mai { border-color:var(--visiniu)!important; color:var(--visiniu)!important; }
   .pm-descarca { color:var(--visiniu)!important; }
   #mesaje > div > .pm-descarca { display:table; margin:20px auto 0; }
   .tot { margin:30px 0 0; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:14px 24px; }
-  .buton { display:inline-block; background:var(--visiniu); color:#fff; text-decoration:none; padding:14px 22px; font-weight:600; border-radius:2px; }
-  .buton:hover { background:#581619; }
+  .buton { display:inline-block; background:var(--visiniu); color:var(--pe-accent, #fff); text-decoration:none; padding:14px 22px; font-weight:600; border-radius:2px; }
+  .buton:hover { background:var(--visiniu-inchis, #581619); }
   .nota { color:var(--slab); font-size:14px; line-height:1.45; max-width:26em; margin:16px auto 0; }
   footer { text-align:center; margin-top:72px; padding:40px 0 56px; border-top:1px solid var(--linie); color:var(--slab); font-size:15px; }
   footer strong { color:var(--text); font-weight:600; }
 </style>
+<style><%- temaCss(event) %></style>
 </head>
 <body>
 <header class="lat">

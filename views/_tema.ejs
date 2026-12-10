@@ -1,0 +1,35 @@
+<%
+  // alegerea temei de culori; primeste: cheie (tema curenta), culori (culorile proprii sau null)
+  const proprii = culori || TEME.verde;
+%>
+<div class="teme" data-teme>
+  <div class="teme-lista">
+    <% Object.entries(TEME).forEach(([k, t]) => { %>
+      <label class="tema-card">
+        <input type="radio" name="tema" value="<%= k %>" <%= cheie === k ? "checked" : "" %>
+          data-fond="<%= t.fond %>" data-casete="<%= t.casete %>" data-accent="<%= t.accent %>" data-text="<%= t.text %>" />
+        <span class="tema-mostra" style="background:<%= t.fond %>"><b style="background:<%= t.casete %>;color:<%= t.text %>">Aa</b><i style="background:<%= t.accent %>"></i></span>
+        <span><%= t.nume %></span>
+      </label>
+    <% }) %>
+    <label class="tema-card">
+      <input type="radio" name="tema" value="proprie" <%= cheie === "proprie" ? "checked" : "" %> />
+      <span class="tema-mostra proprie"><b>#</b></span>
+      <span>Culorile tale</span>
+    </label>
+  </div>
+  <div class="tema-proprie" <%= cheie === "proprie" ? "" : "hidden" %>>
+    <% [["fond","Fond"],["casete","Casete și câmpuri"],["accent","Accent (butoane, titluri)"],["text","Text"]].forEach(([k, n]) => { %>
+      <label class="culoare"><input type="color" value="<%= proprii[k] %>" data-pentru="<%= k %>" /><span><%= n %></span>
+        <input type="text" name="culoare_<%= k %>" value="<%= proprii[k] %>" maxlength="7" pattern="#?[0-9a-fA-F]{3}([0-9a-fA-F]{3})?" spellcheck="false" data-hex="<%= k %>" /></label>
+    <% }) %>
+  </div>
+  <div class="tema-previzualizare" aria-hidden="true">
+    <div class="tp-pagina">
+      <div class="tp-titlu">Ioana &amp; Mihai</div>
+      <div class="tp-caseta">Trimite pozele tale<small>Alege din telefon</small></div>
+      <div class="tp-buton">Trimite</div>
+    </div>
+  </div>
+  <p class="slab tema-avertisment" hidden></p>
+</div>

@@ -163,7 +163,19 @@
   </div>
 </section>
 
-<% const stilCabina = event.cabinaStil || "verde"; const pozaCab = event.cabinaPoza ? `/cb/${event.slug}?v=${encodeURIComponent(event.cabinaPoza)}` : null; %>
+<section class="bloc" id="culori">
+  <h2>Culorile paginilor</h2>
+  <p>Se aplică pe pagina invitaților, pe cabina foto și pe pagina mirilor.</p>
+  <form method="POST" action="/admin/events/<%= event.slug %>/tema">
+    <%- include("_tema", { cheie: cheieTema(event), culori: event.temaCulori }) %>
+    <div class="actiuni">
+      <button class="buton mic" type="submit">Salvează culorile</button>
+      <a class="buton contur mic" href="/u/<%= event.slug %>" target="_blank">Vezi pagina invitaților</a>
+    </div>
+  </form>
+</section>
+
+<% const pozaCab = event.cabinaPoza ? `/cb/${event.slug}?v=${encodeURIComponent(event.cabinaPoza)}` : null; %>
 <section class="bloc" id="cabina">
   <h2>Cabina foto</h2>
   <p>Invitații își fac 1–3 poze (cu camera sau din galerie), iar pagina le lipește lângă poza mirilor, gata de pus în story. O copie ajunge și la miri, cu celelalte poze.</p>
@@ -180,13 +192,7 @@
         <input type="file" id="cabina-in" accept="image/*" />
         <small><%= pozaCab ? "Poza de mai sus e aleasă special pentru cabină." : (event.coperta ? "Acum folosesc poza de copertă. Poți alege alta, special pentru cabină." : "O poză verticală, cu mirii la mijloc. O micșorez automat.") %></small>
       </label>
-      <div class="c"><span>Stilul</span>
-        <div class="stiluri">
-          <% [["verde","Verde și vișiniu","#eef1ec","#6e1f24"],["alb","Alb clasic","#ffffff","#1c1c1c"],["crem","Crem cu auriu","#f3ece0","#a8823c"],["negru","Negru","#161616","#c9a96e"]].forEach(([v, n, f, a]) => { %>
-            <label><input type="radio" name="stil" value="<%= v %>" <%= stilCabina === v ? "checked" : "" %> /><i style="background:linear-gradient(135deg, <%= f %> 50%, <%= a %> 50%)"></i><%= n %></label>
-          <% }) %>
-        </div>
-      </div>
+      <p class="slab">Culorile cabinei vin din <a href="#culori">culorile paginilor</a>.</p>
       <label class="bifa"><input type="checkbox" name="pornita" <%= event.cabinaPornita ? "checked" : "" %> /> Cabina apare pe pagina invitaților</label>
       <div class="actiuni">
         <button class="buton mic" type="submit" id="cabina-btn">Salvează cabina</button>
@@ -292,5 +298,6 @@ document.getElementById("form-coperta").addEventListener("submit", async (e) => 
 </script>
 <% } %>
 </main>
+<script src="/tema-admin.js"></script>
 </body>
 </html>

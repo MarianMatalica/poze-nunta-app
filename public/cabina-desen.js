@@ -420,7 +420,7 @@
       loc(ctx, img, -186, -246, 372, 492, st);
       ctx.restore();
     });
-    textCentrat(ctx, info.miri, W / 2, 1480, st.titlu, 84, 940, st.peFond === "#f5f2ec" ? st.peFond : st.accent);
+    textCentrat(ctx, info.miri, W / 2, 1480, st.titlu, 84, 940, st.peFond !== st.text ? st.peFond : st.accent);
     if (cuPlay) {
       ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.beginPath(); ctx.arc(W / 2, 880, 120, 0, Math.PI * 2); ctx.fill();
@@ -439,7 +439,7 @@
     ctx.save();
     ctx.scale(scara, scara);
     const desen = SABLON_DESEN[sablon];
-    if (desen) desen(ctx, STILURI[stil] || STILURI.verde, miri, poze || [], info);
+    if (desen) desen(ctx, (stil && typeof stil === "object" ? stil : STILURI[stil]) || STILURI.verde, miri, poze || [], info);
     ctx.restore();
   }
 

@@ -14,12 +14,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Cabina foto — <%= event.mireasa %> &amp; <%= event.mire %></title>
 <meta name="robots" content="noindex" />
-<meta name="theme-color" content="#eef1ec" />
+<meta name="theme-color" content="<%= temaPaleta(event).fond %>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Cormorant+Garamond:ital,wght@1,500&family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/guest.css" />
 <link rel="stylesheet" href="/cabina.css" />
+<style><%- temaCss(event) %></style>
 </head>
 <body>
 <main class="pagina cabina">
@@ -106,7 +107,7 @@
 <script>
 (() => {
   const SLUG = <%- JSON.stringify(event.slug) %>;
-  const STIL = <%- JSON.stringify(event.cabinaStil || "verde") %>;
+  const STIL = <%- JSON.stringify(temaStilCabina(event)) %>;
   const CU_VIDEO = <%- JSON.stringify(!!event.allowVideo) %>;
   const POZA_MIRI = <%- JSON.stringify(`/cb/${event.slug}?v=${pozaV}`) %>;
   const INFO = <%- JSON.stringify({ miri: `${event.mireasa} & ${event.mire}`, data: dataFrumoasa, dataScurta: m ? `${m[3]}${m[2]}` : "", site, amFost: T("cabinaAmFost") }).replace(/</g, "\\u003c") %>;

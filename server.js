@@ -18,6 +18,12 @@ const app = express();
 // textul din Setari, cu numele mirilor si ale fotografului puse in locul lui {mireasa} etc.
 app.locals.text = (s, cheie, event = {}) =>
   umple(s[cheie], { mireasa: event.mireasa, mire: event.mire, fotograf: s.fotograf, site: String(s.site || "").replace(/^https?:\/\//, "").replace(/\/$/, ""), instagram: s.instagram });
+const teme = require("./lib/teme");
+app.locals.temaCss = teme.css;
+app.locals.temaPaleta = teme.paleta;
+app.locals.temaStilCabina = teme.stilCabina;
+app.locals.TEME = teme.TEME;
+app.locals.cheieTema = teme.cheieTema;
 const PORT = process.env.PORT || 3000;
 const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
 
@@ -392,8 +398,7 @@ app.post("/admin/events", async (req, res) => {
       return res.status(400).send("Completeaza toate campurile.");
     }
     const ev = await digi.createEvent({ mireasa: mireasa.trim(), mire: mire.trim(), data, allowVideo: allowVideo === "on", quotaGB });
-    const stil = STILURI_CABINA.includes(req.body.cabinaStil) ? req.body.cabinaStil : "verde";
-    await digi.updateEvent(ev.slug, { cabinaStil: stil, cabinaPornita: true });
+    await digi.updateEvent(ev.slug, { ...teme.dinFormular(req.body), cabinaPornita: true });
     res.redirect(`/admin/events/${ev.slug}#cabina`);
   } catch (err) {
     eroareAdmin(res, err, "crea evenimentul pe Digi Storage");
@@ -479,16 +484,24 @@ app.post("/admin/events/:slug/coperta", copertaUpload.single("coperta"), async (
 });
 
 // Cabina foto: poza mirilor (alta decat coperta, daca vrei), stilul si daca e pornita.
-const STILURI_CABINA = ["verde", "alb", "crem", "negru"];
+// tema de culori a nuntii (pagina invitatilor, cabina, pagina mirilor)
+app.post("/admin/events/:slug/tema", async (req, res) => {
+  try {
+    const event = await digi.getEvent(req.params.slug);
+    if (!event) return res.status(404).send("Nu exista.");
+    await digi.updateEvent(event.slug, teme.dinFormular(req.body));
+    res.redirect(`/admin/events/${event.slug}?salvat=1#culori`);
+  } catch (err) {
+    eroareAdmin(res, err, "salva culorile");
+  }
+});
+
 app.post("/admin/events/:slug/cabina", copertaUpload.single("poza"), async (req, res) => {
   try {
     const event = await digi.getEvent(req.params.slug);
     if (!event) return res.status(404).send("Nu exista.");
     const folders = digi.eventFolders(event);
-    const patch = {
-      cabinaStil: STILURI_CABINA.includes(req.body.stil) ? req.body.stil : "verde",
-      cabinaPornita: req.body.pornita === "on",
-    };
+    const patch = { cabinaPornita: req.body.pornita === "on" };
     if (req.body.sterge === "1") {
       if (event.cabinaPoza) await digi.removeFile(`${folders.base}/${event.cabinaPoza}`).catch(() => {});
       patch.cabinaPoza = null;

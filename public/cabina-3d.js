@@ -32,7 +32,7 @@ function textura(img, st) {
 
 // pregateste scena; intoarce o functie care deseneaza cadrul de la momentul t (0..1) in canvasul final
 export function pregateste({ miri, poze, stil, info, latime }) {
-  const st = D.STILURI[stil] || D.STILURI.verde;
+  const st = (stil && typeof stil === "object" ? stil : D.STILURI[stil]) || D.STILURI.verde;
   const W = latime;
   const H = Math.round((latime * 16) / 9);
   const gl = document.createElement("canvas");
@@ -106,7 +106,7 @@ export function pregateste({ miri, poze, stil, info, latime }) {
     const a = usor(intre(t, 0.6, 0.85));
     ctx.globalAlpha = a;
     ctx.translate(0, (1 - a) * 30);
-    D.textCentrat(ctx, info.miri, D.W / 2, 1470, st.titlu, 84, 940, st.peFond === "#f5f2ec" ? st.peFond : st.accent);
+    D.textCentrat(ctx, info.miri, D.W / 2, 1470, st.titlu, 84, 940, st.peFond !== st.text ? st.peFond : st.accent);
     D.textCentrat(ctx, info.al ? `${info.al} · ${info.data}` : info.data, D.W / 2, 1530, D.SANS, 30, 940, st.slab);
     D.textCentrat(ctx, info.site, D.W / 2, 1572, D.SANS, 24, 940, st.slab);
     ctx.restore();
