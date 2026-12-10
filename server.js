@@ -712,6 +712,21 @@ async function miniatura(event, name) {
   return p;
 }
 
+// Trimite fisierul prin server cu "attachment", ca telefonul sa-l salveze, nu doar sa-l deschida.
+async function trimiteDeDescarcat(res, cale, name) {
+  const r = await fetch(await digi.fileLink(cale));
+  if (!r.ok || !r.body) throw new Error(`Digi a raspuns ${r.status}`);
+  res.setHeader("Content-Type", r.headers.get("content-type") || "application/octet-stream");
+  const lung = r.headers.get("content-length");
+  if (lung) res.setHeader("Content-Length", lung);
+  res.setHeader("Cache-Control", "no-store");
+  const ascii = name.normalize("NFD").replace(/[^\x20-\x7e]/g, "").replace(/["\\]/g, "") || "fisier";
+  res.setHeader("Content-Disposition", `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+  const flux = require("stream").Readable.fromWeb(r.body);
+  res.on("close", () => flux.destroy());
+  flux.pipe(res);
+}
+
 app.get("/m/:slug/foto/:name", async (req, res) => {
   cors(res);
   try {
@@ -729,6 +744,7 @@ app.get("/m/:slug/foto/:name", async (req, res) => {
         // daca nu se poate micsora (ex. HEIC), trimitem originalul
       }
     }
+    if (req.query.descarca) return await trimiteDeDescarcat(res, `${digi.eventFolders(event).foto}/${name}`, name);
     res.setHeader("Cache-Control", "no-store");
     res.redirect(302, await digi.fileLink(`${digi.eventFolders(event).foto}/${name}`));
   } catch (err) {
@@ -743,6 +759,7 @@ app.get("/m/:slug/video/:name", async (req, res) => {
     const event = await eventPublic(req.params.slug);
     const name = req.params.name;
     if (!cheieBuna(event, req.query.k) || !numeBun(name)) return res.status(404).end();
+    if (req.query.descarca) return await trimiteDeDescarcat(res, `${digi.eventFolders(event).video}/${name}`, name);
     res.setHeader("Cache-Control", "no-store");
     res.redirect(302, await digi.fileLink(`${digi.eventFolders(event).video}/${name}`));
   } catch (err) {

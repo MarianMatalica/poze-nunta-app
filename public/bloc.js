@@ -80,8 +80,6 @@
     var bara = el("div", "pm-bara");
     lText = el("span");
     lDesc = el("a", null, "Descarcă");
-    lDesc.target = "_blank";
-    lDesc.rel = "noopener";
     var inchide = el("button", null, "Închide");
     inchide.onclick = ascunde;
     bara.appendChild(lText);
@@ -133,7 +131,7 @@
     mare.onload = function () { if (lista[poz] === p) lImg.src = p.mare; };
     mare.src = p.mare;
     lText.textContent = (poz + 1) + " din " + lista.length + (p.de && p.de !== "Fără nume" ? ", de la " + p.de : "");
-    lDesc.href = p.mare;
+    lDesc.href = p.mare + "&descarca=1";
   }
 
   // ---------- cele trei feluri de blocuri ----------
@@ -184,7 +182,11 @@
       video.src = v.src + "#t=0.1";
       f.appendChild(video);
       var txt = (v.de !== "Fără nume" ? "De la " + v.de : "Fără nume") + (ora(v.t) ? ", ora " + ora(v.t) : "");
-      f.appendChild(el("figcaption", null, txt));
+      var cap = el("figcaption", null, txt + " ");
+      var dl = el("a", "pm-descarca", "Descarcă");
+      dl.href = v.src + "&descarca=1";
+      cap.appendChild(dl);
+      f.appendChild(cap);
       g.appendChild(f);
     });
     loc.appendChild(g);
