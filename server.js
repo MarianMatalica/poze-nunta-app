@@ -196,6 +196,17 @@ app.post("/api/gata/:slug", async (req, res) => {
       .slice(0, max)
       .filter((n) => typeof n === "string" && /^[a-z0-9-]+_[0-9TZ-]+_[a-f0-9]{6}\.[a-z0-9]{1,6}$/.test(n));
     for (const n of nume) miniatura(event, n).catch((e) => console.error("Miniatura in fundal:", n, e.message));
+    // acordul invitatului pentru fotograf: un fisier mic in folderul Acorduri al nuntii
+    const reNume = /^[a-z0-9-]+_[0-9TZ-]+_[a-f0-9]{6}\.[a-z0-9]{1,6}$/;
+    const toate = (Array.isArray(req.body.toate) ? req.body.toate : []).slice(0, max).filter((n) => typeof n === "string" && reNume.test(n));
+    if (req.body.acord === true && toate.length) {
+      const cine = String(req.body.nume || "").trim().slice(0, 60) || "Fără nume";
+      const acum = new Date();
+      const ora = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(acum);
+      const text = `${cine} a fost de acord ca fotograful să folosească fișierele de mai jos (${ora}):\n\n${toate.join("\n")}\n`;
+      const fisier = safeFilename(cine, "acord.txt", "foto");
+      await digi.saveFile(`${digi.eventFolders(event).base}/Acorduri`, fisier, Buffer.from(text, "utf8"));
+    }
   } catch (e) {
     console.error("Eroare /api/gata:", e.message);
   }
@@ -635,7 +646,14 @@ app.get("/admin/setari", async (req, res) => {
 
 app.post("/admin/setari", async (req, res) => {
   try {
-    await saveSettings(req.body);
+    const salvat = await saveSettings(req.body);
+    // citim inapoi de pe Digi, ca sa stim sigur ca s-a salvat ce se vede pe pagini
+    const pePagina = (await digi.loadJson("_setari.json", {})) || {};
+    const diferite = Object.keys(req.body).filter((k) => k in salvat && String(pePagina[k] ?? "") !== String(salvat[k] ?? ""));
+    if (diferite.length) {
+      console.error("Setari nesalvate pe Digi:", diferite.join(", "));
+      return res.status(500).send(`Digi Storage n-a salvat toate setările (${diferite.length}). Încearcă din nou peste un minut.`);
+    }
     res.redirect("/admin/setari?salvat=1");
   } catch (err) {
     eroareAdmin(res, err, "salva setările");

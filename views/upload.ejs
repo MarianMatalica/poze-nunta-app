@@ -83,6 +83,7 @@
         <div class="chips">
           <% ideiPoze.forEach((x) => { %><button type="button" class="chip" data-adauga><%= x %></button><% }) %>
         </div>
+        <p class="idei-indemn"><%= T("ideiIndemn") %></p>
       </div>
       <% } %>
 
@@ -93,7 +94,7 @@
         </label>
         <label class="acord">
           <input type="checkbox" id="acord" />
-          <span><%= T("acord") %></span>
+          <span><%= T("acord") %> <em>(opțional)</em></span>
         </label>
         <div class="lipit">
           <button type="submit" class="buton" id="buton-trimite"><%= T("butonTrimite") %></button>
@@ -154,6 +155,7 @@
 
 <div class="fereastra" id="fereastra" hidden role="dialog" aria-modal="true" aria-labelledby="f-titlu">
   <div class="foaie">
+    <button type="button" class="f-inchide" id="f-inchide" aria-label="Închide" hidden>✕</button>
     <h2 id="f-titlu">Se trimit</h2>
     <div class="rotita" id="f-rotita" hidden aria-hidden="true"></div>
     <div id="f-progres">
@@ -335,7 +337,13 @@
     $("f-mesaj-titlu").textContent = o.progres ? TX.mesajCat : TX.mesajDupa;
     $("f-mesaj-gata").hidden = !o.mesaj || !mesajFereastra;
     butoane(o.butoane || []);
+    // se poate inchide doar cand nu se trimite nimic
+    $("f-inchide").hidden = !!(o.progres || o.rotita);
   }
+  const poateInchide = () => !f.box.hidden && $("f-inchide").hidden === false;
+  $("f-inchide").addEventListener("click", () => inchide());
+  f.box.addEventListener("click", (e) => { if (e.target === f.box && poateInchide()) inchide(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && poateInchide()) inchide(); });
   function butoane(lista) {
     f.butoane.replaceChildren(...lista.map((b) => {
       const el = document.createElement("button");
@@ -456,9 +464,11 @@
     inLucru = false;
     xhrCurent = null;
     // pozele ajunse: serverul le face miniaturile pentru pagina mirilor
+    // si, daca invitatul a bifat acordul, il noteaza pentru fotograf
     const poze = ajunse.filter((x) => x.kind === "foto").map((x) => x.filename);
-    if (poze.length) {
-      fetch(`/api/gata/${SLUG}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ files: poze }), keepalive: true }).catch(() => {});
+    const acord = $("acord").checked;
+    if (poze.length || (acord && ajunse.length)) {
+      fetch(`/api/gata/${SLUG}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ files: poze, acord, toate: ajunse.map((x) => x.filename), nume: $("nume").value.trim() }), keepalive: true }).catch(() => {});
     }
     deTrimis = esuate.concat(neplecate);
     const reia = () => trimite(deTrimis, $("nume").value.trim());
@@ -556,7 +566,6 @@
     const err = $("eroare-poze");
     err.textContent = "";
     if (!alese.length) { err.textContent = "Alege mai întâi pozele."; return; }
-    if (!$("acord").checked) { err.textContent = "Bifează acordul de mai sus ca să poți trimite."; return; }
     porneste(alese);
   });
 

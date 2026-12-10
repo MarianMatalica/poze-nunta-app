@@ -80,3 +80,16 @@
 .cam-mic.gol { visibility: hidden; }
 .cam-start { width: 78px; height: 78px; border-radius: 50%; border: 5px solid #fff; background: var(--visiniu); color: transparent; font-size: 0; cursor: pointer; }
 .cam-start:active { transform: scale(0.94); }
+
+/* modele: recomandate la vedere, restul sub „Mai multe modele” */
+.mai-multe { margin-top: 18px; }
+.mai-multe summary { list-style: none; cursor: pointer; text-align: center; padding: 14px; border: 1px solid var(--linie); border-radius: 3px; background: var(--hartie); font-weight: 600; color: var(--visiniu); }
+.mai-multe summary::-webkit-details-marker { display: none; }
+.mai-multe summary::after { content: " ↓"; }
+.mai-multe[open] summary::after { content: " ↑"; }
+.mai-multe .grup-titlu:first-of-type { margin-top: 22px; }
+
+/* dupa alegerea modelului, antetul se strange */
+.pas-mic .cabina header { margin: 12px 0 14px; }
+.pas-mic .cabina h1 { font-size: 26px; margin: 0; }
+.pas-mic .cabina header .sub { display: none; }

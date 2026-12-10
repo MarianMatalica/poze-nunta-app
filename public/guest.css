@@ -298,6 +298,7 @@ h2 {
 .fereastra[hidden] { display: none; }
 
 .foaie {
+  position: relative;
   width: 100%;
   max-width: 560px;
   padding: 30px 24px calc(30px + env(safe-area-inset-bottom));
@@ -496,3 +497,8 @@ h2 {
 
 .fotograf { padding-top: 56px; }
 @media (prefers-reduced-motion: reduce) { .mini { animation: none; } }
+
+.f-inchide { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--panou); color: var(--text); font-size: 17px; cursor: pointer; }
+.f-inchide:hover { background: var(--linie); }
+#idei-poze .chip::before { content: "+ "; color: var(--visiniu); font-weight: 600; }
+.idei-indemn { margin: 8px 0 0; font-size: 14px; color: var(--text-slab); }

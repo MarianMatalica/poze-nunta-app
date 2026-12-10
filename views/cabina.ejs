@@ -43,14 +43,14 @@
     <div class="locuri" id="locuri"></div>
     <input type="file" id="o-poza" accept="image/*" hidden />
     <div class="surse">
-      <button type="button" class="buton contur" id="buton-camera"><%= T("cabinaCamera") %></button>
+      <button type="button" class="buton" id="buton-camera"><%= T("cabinaCamera") %></button>
       <button type="button" class="buton contur" id="buton-galerie"><%= T("cabinaGalerie") %></button>
     </div>
-    <div class="previzualizare"><canvas id="previzualizare" aria-label="Cum arată imaginea"></canvas><span class="incarca" id="incarca-3d" hidden>Se pregătește 3D...</span></div>
     <label class="camp">
       <span><%= T("numeEticheta") %> <em>(opțional)</em></span>
       <input type="text" id="nume" maxlength="40" autocomplete="name" placeholder="apare pe poză și știu mirii de la cine e" />
     </label>
+    <div class="previzualizare"><canvas id="previzualizare" aria-label="Cum arată imaginea"></canvas><span class="incarca" id="incarca-3d" hidden>Se pregătește 3D...</span></div>
     <label class="camp" id="camp-masa" hidden>
       <span><%= T("cabinaMasa") %> <em>(opțional)</em></span>
       <input type="text" id="masa" maxlength="6" inputmode="numeric" placeholder="7" />
@@ -127,7 +127,10 @@
   let modul3d = null;
 
   const S = () => D.SABLOANE[sablon];
-  const arata = (id) => ["pas-sablon", "pas-poze", "pas-rezultat"].forEach((p) => ($(p).hidden = p !== id));
+  const arata = (id) => {
+    ["pas-sablon", "pas-poze", "pas-rezultat"].forEach((p) => ($(p).hidden = p !== id));
+    document.body.classList.toggle("pas-mic", id !== "pas-sablon");
+  };
   const sus = () => window.scrollTo({ top: 0, behavior: "smooth" });
   const info = () => ({ ...INFO, al: $("nume").value.trim(), masa: $("masa").value.trim() });
   const pline = () => locuri.length > 0 && locuri.every(Boolean);
@@ -151,15 +154,28 @@
     if (raspuns.ok) miri = await bitmapMic(await raspuns.blob(), 2000);
     const cutie = $("sabloane");
     const grupuri = {};
-    Object.entries(D.SABLOANE).forEach(([cheie, s]) => {
-      if (!grupuri[s.grup]) {
+    // primele trei, la vedere; celelalte sub „Mai multe modele”
+    const RECOMANDATE = ["polaroid", "fasie", "revista"];
+    const restul = Object.keys(D.SABLOANE).filter((k) => !RECOMANDATE.includes(k));
+    const mai = document.createElement("details");
+    mai.className = "mai-multe";
+    mai.innerHTML = `<summary>Mai multe modele (${restul.length})</summary>`;
+    const recomandate = document.createElement("div");
+    recomandate.className = "sabloane";
+    cutie.append(recomandate, mai);
+    [...RECOMANDATE, ...restul].forEach((cheie) => {
+      const s = D.SABLOANE[cheie];
+      if (!s) return;
+      const grup = RECOMANDATE.includes(cheie) ? "Recomandate" : s.grup;
+      if (grup === "Recomandate") grupuri[grup] = recomandate;
+      if (!grupuri[grup]) {
         const t = document.createElement("h3");
         t.className = "grup-titlu";
-        t.textContent = s.grup;
+        t.textContent = grup;
         const g = document.createElement("div");
         g.className = "sabloane";
-        cutie.append(t, g);
-        grupuri[s.grup] = g;
+        mai.append(t, g);
+        grupuri[grup] = g;
       }
       const b = document.createElement("button");
       b.type = "button";
@@ -172,7 +188,7 @@
       t.querySelector("small").textContent = (s.poze === 1 ? "1 poză" : `${s.poze} poze`) + (s.tip === "clip" ? " · video" : "");
       b.append(c, t);
       b.addEventListener("click", () => alegeSablon(cheie));
-      grupuri[s.grup].append(b);
+      grupuri[grup].append(b);
     });
   }
 
@@ -221,32 +237,41 @@
         b.innerHTML = `<span>+</span><small>${n === 1 ? "Poza ta" : `Poza ${i + 1}`}</small>`;
         d.append(b);
       }
-      b.addEventListener("click", () => { activ = i; $("o-poza").click(); });
+      b.addEventListener("click", () => { activ = i; $("o-poza").multiple = false; $("o-poza").click(); });
       return d;
     }));
     const goale = locuri.filter((p) => !p).length;
     $("buton-camera").textContent = goale === 0 ? (n === 1 ? "Refă poza cu camera" : "Refă-le cu camera") : <%- JSON.stringify(T("cabinaCamera")) %>;
     $("buton-galerie").hidden = goale === 0;
+    $("buton-camera").classList.toggle("contur", goale === 0);
     $("buton-gata").hidden = !pline();
     previzualizeaza();
   }
 
   // galeria se deschide pentru o singura poza, pusa in locul ales
+  // din butonul mare se pot alege mai multe odata: umplu locurile goale, pe rand
   $("buton-galerie").addEventListener("click", () => {
     activ = Math.max(0, locuri.findIndex((p) => !p));
+    $("o-poza").multiple = locuri.filter((p) => !p).length > 1;
     $("o-poza").click();
   });
   $("o-poza").addEventListener("change", async (e) => {
-    const f = e.target.files[0];
+    const fisiere = [...e.target.files];
+    const multe = e.target.multiple;
     e.target.value = "";
-    if (!f) return;
-    try {
-      locuri[activ] = await bitmapMic(f);
-      $("eroare-poze").textContent = "";
-      afiseazaLocuri();
-    } catch (err) {
-      $("eroare-poze").textContent = "Nu am putut citi poza. Încearcă alta.";
+    e.target.multiple = false;
+    if (!fisiere.length) return;
+    // locurile in care intra: cel apasat, apoi cele goale de dupa el (si de la inceput)
+    const tinte = multe
+      ? [...locuri.keys()].filter((i) => !locuri[i]).sort((a, b) => ((a - activ + locuri.length) % locuri.length) - ((b - activ + locuri.length) % locuri.length))
+      : [activ];
+    let gresite = 0;
+    for (let i = 0; i < Math.min(fisiere.length, tinte.length); i++) {
+      try { locuri[tinte[i]] = await bitmapMic(fisiere[i]); } catch (err) { gresite++; }
     }
+    $("eroare-poze").textContent = gresite ? "Nu am putut citi o poză. Încearcă alta."
+      : fisiere.length > tinte.length ? `Modelul are loc doar pentru ${tinte.length === 1 ? "o poză" : `${tinte.length} poze`}, așa că am luat primele.` : "";
+    afiseazaLocuri();
   });
 
   // previzualizarea mica, schimbata la fiecare poza

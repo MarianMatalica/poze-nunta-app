@@ -21,6 +21,11 @@
     ".pm-poza{display:block;padding:0;border:0;margin:0;background:var(--pm-card);aspect-ratio:4/5;overflow:hidden;cursor:zoom-in}" +
     ".pm-poza img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .4s;opacity:0}" +
     ".pm-poza img.pm-ok{opacity:1}" +
+    ".pm-poza{position:relative}" +
+    ".pm-cine{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;font-size:12px;line-height:1.2;text-align:left;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".pm-filtru{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;margin:0 0 4px;-webkit-overflow-scrolling:touch}" +
+    ".pm-filtru-b{flex:none;font:inherit;font-size:14px;color:inherit;background:none;border:1px solid var(--pm-linie);border-radius:18px;padding:7px 14px;cursor:pointer;white-space:nowrap}" +
+    ".pm-filtru-b[aria-pressed=true]{color:inherit;background:var(--pm-card);border-color:currentColor;font-weight:600}" +
     ".pm-poza:focus-visible{outline:2px solid currentColor;outline-offset:2px}" +
     ".pm-mai{display:block;margin:24px auto 0;font:inherit;color:inherit;background:none;border:1px solid currentColor;padding:12px 22px;cursor:pointer}" +
     ".pm-filmari{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}" +
@@ -137,16 +142,49 @@
   // ---------- cele trei feluri de blocuri ----------
   function poze(loc, d) {
     if (!d.foto.length) return loc.appendChild(el("p", "pm-gol", "Încă nu au venit poze."));
+    // filtrul pe invitati: apare cand pozele vin de la cel putin doi oameni
+    var cati = {};
+    d.foto.forEach(function (p) { cati[p.de] = (cati[p.de] || 0) + 1; });
+    var nume = Object.keys(cati).sort(function (x, y) {
+      if (x === "Fără nume") return 1;
+      if (y === "Fără nume") return -1;
+      return cati[y] - cati[x] || x.localeCompare(y, "ro");
+    });
+    var lista = d.foto;
+    if (nume.length > 1) {
+      var filtru = el("div", "pm-filtru");
+      filtru.setAttribute("role", "group");
+      filtru.setAttribute("aria-label", "Arată pozele de la");
+      var butoane = [];
+      var buton = function (text, cine) {
+        var x = el("button", "pm-filtru-b", text);
+        x.type = "button";
+        x.setAttribute("aria-pressed", cine === null ? "true" : "false");
+        x.onclick = function () {
+          butoane.forEach(function (y) { y.setAttribute("aria-pressed", y === x ? "true" : "false"); });
+          lista = cine === null ? d.foto : d.foto.filter(function (p) { return p.de === cine; });
+          grila.innerHTML = "";
+          aratate = 0;
+          inca();
+        };
+        butoane.push(x);
+        filtru.appendChild(x);
+      };
+      buton("Toți (" + d.foto.length + ")", null);
+      nume.forEach(function (n) { buton(n + " (" + cati[n] + ")", n); });
+      loc.appendChild(filtru);
+    }
     var grila = el("div", "pm-grila");
     loc.appendChild(grila);
     var pas = Number(loc.getAttribute("data-pm-cate")) || 60;
     var aratate = 0;
     var mai = el("button", "pm-mai");
     function inca() {
-      var pana = Math.min(d.foto.length, aratate + pas);
+      var l = lista;
+      var pana = Math.min(l.length, aratate + pas);
       for (; aratate < pana; aratate++) {
         (function (i) {
-          var p = d.foto[i];
+          var p = l[i];
           var b = el("button", "pm-poza");
           b.type = "button";
           b.setAttribute("aria-label", "Mărește poza " + (i + 1) + (p.de !== "Fără nume" ? ", de la " + p.de : ""));
@@ -157,11 +195,12 @@
           img.onload = function () { img.classList.add("pm-ok"); };
           img.src = p.mini;
           b.appendChild(img);
-          b.onclick = function () { deschide(d.foto, i, b); };
+          if (p.de && p.de !== "Fără nume") b.appendChild(el("span", "pm-cine", p.de));
+          b.onclick = function () { deschide(l, i, b); };
           grila.appendChild(b);
         })(aratate);
       }
-      var rest = d.foto.length - aratate;
+      var rest = l.length - aratate;
       mai.hidden = rest <= 0;
       mai.textContent = "Arată încă " + plural(Math.min(rest, pas), "poză", "poze");
     }
