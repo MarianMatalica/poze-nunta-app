@@ -60,6 +60,17 @@
   .tot { margin:30px 0 0; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:14px 24px; }
   .buton { display:inline-block; background:var(--visiniu); color:var(--pe-accent, #fff); text-decoration:none; padding:14px 22px; font-weight:600; border-radius:2px; }
   .buton:hover { background:var(--visiniu-inchis, #581619); }
+  /* stilul „Lustruit” */
+  .buton { border-radius:10px; background:linear-gradient(180deg, color-mix(in srgb, var(--visiniu) 84%, #fff), var(--visiniu) 70%); box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 1px 0 color-mix(in srgb, var(--visiniu) 65%, #000), 0 8px 18px -8px color-mix(in srgb, var(--visiniu) 75%, transparent); transition:transform .08s, box-shadow .12s; }
+  .buton:hover { background:linear-gradient(180deg, color-mix(in srgb, var(--visiniu) 90%, #fff), var(--visiniu-inchis, #581619) 80%); }
+  .buton:active { transform:translateY(1px); box-shadow:inset 0 1px 3px rgba(0,0,0,.25); }
+  .pm-mai { border-radius:10px; background:var(--hartie, #f7f9f5)!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 6px 14px -10px rgba(0,0,0,.3); }
+  .cap figure { border-radius:14px; box-shadow:0 18px 40px -22px rgba(0,0,0,.45); }
+  .pm-poza { border-radius:10px; box-shadow:0 4px 12px -8px rgba(0,0,0,.4); }
+  .pm-mesaj { border-radius:14px; border-top:0!important; box-shadow:0 1px 2px rgba(0,0,0,.05), 0 10px 26px -16px rgba(0,0,0,.3); }
+  .pm-filmari video { border-radius:12px; }
+  .pm-filtru-b { background:var(--hartie, #f7f9f5)!important; box-shadow:0 1px 0 rgba(0,0,0,.06); }
+  .pm-filtru-b[aria-pressed=true] { border-color:var(--visiniu)!important; color:var(--visiniu)!important; }
   .nota { color:var(--slab); font-size:14px; line-height:1.45; max-width:26em; margin:16px auto 0; }
   footer { text-align:center; margin-top:72px; padding:40px 0 56px; border-top:1px solid var(--linie); color:var(--slab); font-size:15px; }
   footer strong { color:var(--text); font-weight:600; }

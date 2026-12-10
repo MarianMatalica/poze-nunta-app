@@ -502,3 +502,57 @@ h2 {
 .f-inchide:hover { background: var(--linie); }
 #idei-poze .chip::before { content: "+ "; color: var(--visiniu); font-weight: 600; }
 .idei-indemn { margin: 8px 0 0; font-size: 14px; color: var(--text-slab); }
+
+/* =========================================================
+   Stilul „Lustruit”: butoane cu lumina discreta sus si umbra
+   moale jos, casete ridicate usor de pe fond, colturi rotunjite.
+   (color-mix lipseste pe telefoanele foarte vechi: acolo raman
+   butoanele plate de mai sus.)
+   ========================================================= */
+:root { --r-mic: 10px; --r-mare: 18px; --umbra-caseta: 0 1px 2px rgba(0,0,0,0.05), 0 10px 26px -14px rgba(0,0,0,0.28); }
+
+.buton {
+  border-radius: var(--r-mic);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--visiniu) 84%, #fff), var(--visiniu) 70%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 0 color-mix(in srgb, var(--visiniu) 65%, #000), 0 8px 18px -8px color-mix(in srgb, var(--visiniu) 75%, transparent);
+  transition: transform 0.08s ease, box-shadow 0.12s ease, filter 0.15s;
+}
+.buton:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--visiniu) 90%, #fff), var(--visiniu-inchis) 80%); }
+.buton:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 3px rgba(0,0,0,0.25), 0 0 0 transparent; }
+.buton:disabled { box-shadow: none; }
+.buton.contur {
+  background: var(--hartie);
+  border: 1px solid color-mix(in srgb, var(--visiniu) 45%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent), 0 6px 14px -10px rgba(0,0,0,0.3);
+}
+.buton.contur:hover { background: var(--hartie); color: var(--visiniu); border-color: var(--visiniu); }
+.buton.contur:active { box-shadow: inset 0 1px 3px rgba(0,0,0,0.15); }
+.lipit .buton { box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 0 color-mix(in srgb, var(--visiniu) 65%, #000), 0 12px 26px -10px var(--umbra-accent); }
+
+/* butoanele blocurilor cabina si mesaj, cu culorile lor */
+.b-cabina .buton { background: linear-gradient(180deg, color-mix(in srgb, var(--doi) 84%, #fff), var(--doi) 70%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 0 color-mix(in srgb, var(--doi) 65%, #000), 0 8px 18px -8px color-mix(in srgb, var(--doi) 75%, transparent); }
+.b-mesaj .buton { background: linear-gradient(180deg, color-mix(in srgb, var(--trei) 84%, #fff), var(--trei) 70%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 0 color-mix(in srgb, var(--trei) 65%, #000), 0 8px 18px -8px color-mix(in srgb, var(--trei) 75%, transparent); }
+.b-mesaj .buton.contur, .b-cabina .buton.contur { background: var(--hartie); }
+
+/* casete: umbra fina in loc de chenar */
+.bloc-mare { border-radius: var(--r-mare); border-color: transparent; box-shadow: var(--umbra-caseta); }
+.b-poze { border: 2px solid color-mix(in srgb, var(--visiniu) 55%, transparent); }
+.b-cabina { border-color: transparent; }
+.alegere { border-radius: 14px; border-color: transparent; background: var(--hartie); box-shadow: var(--umbra-caseta); transition: transform 0.12s, box-shadow 0.15s; }
+.alegere:hover { border-color: transparent; transform: translateY(-1px); box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 14px 30px -14px rgba(0,0,0,0.32); }
+.a-poze { border: 2px solid color-mix(in srgb, var(--visiniu) 55%, transparent); }
+.alegere .semn, .bloc-mare .nr, .alege .plus { box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), 0 3px 8px -3px rgba(0,0,0,0.35); }
+
+/* campuri, cipuri, miniaturi */
+input[type="text"], textarea { border-radius: var(--r-mic); box-shadow: inset 0 1px 2px rgba(0,0,0,0.06); }
+input[type="text"]:focus, textarea:focus { border-color: var(--visiniu); box-shadow: 0 0 0 3px color-mix(in srgb, var(--visiniu) 18%, transparent); }
+.chip { background: var(--hartie); box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent); transition: transform 0.08s, background 0.15s; }
+.chip:active { transform: translateY(1px); }
+.alege { border-radius: 14px; }
+.mini { border-radius: 10px; box-shadow: 0 4px 10px -6px rgba(0,0,0,0.35); }
+
+/* fereastra de trimitere */
+.foaie { border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px -10px rgba(0,0,0,0.3); }
+@media (min-width: 640px) { .foaie { border-radius: 22px; } }
+.f-mesaj { border-radius: 14px; }
+.bara { border-radius: 99px; overflow: hidden; }

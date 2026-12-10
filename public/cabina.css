@@ -93,3 +93,13 @@
 .pas-mic .cabina header { margin: 12px 0 14px; }
 .pas-mic .cabina h1 { font-size: 26px; margin: 0; }
 .pas-mic .cabina header .sub { display: none; }
+
+/* Stilul „Lustruit” la cabina */
+.sablon { border-radius: 14px; border-color: transparent; box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 10px 26px -14px rgba(0,0,0,0.28); transition: transform 0.12s, box-shadow 0.15s; }
+.sablon:hover { transform: translateY(-1px); }
+.sablon canvas { border-radius: 8px; }
+.mai-multe summary { border-radius: 10px; border-color: transparent; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 6px 14px -10px rgba(0,0,0,0.3); }
+.loc-buton { border-radius: 12px; }
+.loc.plin .loc-buton { box-shadow: 0 6px 14px -8px rgba(0,0,0,0.4); }
+.previzualizare canvas { border-radius: 10px; }
+.iesire { border-radius: 6px; }
