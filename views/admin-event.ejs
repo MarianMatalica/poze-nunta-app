@@ -96,6 +96,11 @@
     <a class="buton mic" href="/admin/events/<%= event.slug %>/qr.png">Descarcă codul QR</a>
     <a class="buton mic" href="/admin/events/<%= event.slug %>/cartonas.jpg">Cartonaș pentru mese (9x13)</a>
   </div>
+  <div class="link-row personalizat">
+    <span>Cu www.MarianM.ro în mijlocul codului:</span>
+    <a class="buton contur mic" href="/admin/events/<%= event.slug %>/qr.png?marca=1">Cod QR personalizat</a>
+    <a class="buton contur mic" href="/admin/events/<%= event.slug %>/cartonas.jpg?marca=1">Cartonaș personalizat (9x13)</a>
+  </div>
 </section>
 
 <%
@@ -166,7 +171,7 @@
         <textarea name="indemn" maxlength="400" placeholder="<%= settings.indemn %>"><%= event.indemn || "" %></textarea>
         <small>Lasă gol ca să folosești textul din Setări. După el apare singur: „Pozele ajung direct la <%= event.mireasa %> și <%= event.mire %>.”</small>
       </label>
-      <label class="bifa"><input type="checkbox" name="allowVideo" <%= event.allowVideo ? "checked" : "" %> /> Primește și video</label>
+      <label class="bifa lat"><input type="checkbox" name="allowVideo" <%= event.allowVideo ? "checked" : "" %> /> Invitații pot trimite și filmări</label>
       <label class="c"><span>Limită de spațiu</span><input type="number" name="quotaGB" value="<%= event.quotaGB || "" %>" min="1" step="1" placeholder="fără limită" /><small>GB pentru tot evenimentul</small></label>
       <label class="c perioada"><span>Server pornit tot timpul până pe</span>
         <input type="date" name="treazPana" value="<%= perioada.ultimaZi %>" min="<%= perioada.ziuaUrmatoare %>" max="<%= perioada.maxZi %>" />

@@ -3,6 +3,7 @@ const express = require("express");
 const multer = require("multer");
 const basicAuth = require("express-basic-auth");
 const QRCode = require("qrcode");
+const { qrMarca } = require("./lib/qr-marca");
 const path = require("path");
 const crypto = require("crypto");
 
@@ -485,9 +486,12 @@ app.get("/admin/events/:slug/qr.png", async (req, res) => {
     const event = await digi.getEvent(req.params.slug);
     if (!event) return res.status(404).send("Nu exista.");
     const url = linkPublic(await getSettings(), `u/${event.slug}`);
-    const buffer = await QRCode.toBuffer(url, { width: 1200, margin: 2, color: { dark: "#1c2624", light: "#ffffff" } });
+    const marca = req.query.marca === "1";
+    const buffer = marca
+      ? await qrMarca(url)
+      : await QRCode.toBuffer(url, { width: 1200, margin: 2, color: { dark: "#1c2624", light: "#ffffff" } });
     res.setHeader("Content-Type", "image/png");
-    res.setHeader("Content-Disposition", `attachment; filename="cod-${event.slug}.png"`);
+    res.setHeader("Content-Disposition", `attachment; filename="cod-${marca ? "marianm-" : ""}${event.slug}.png"`);
     res.send(buffer);
   } catch (err) {
     eroareAdmin(res, err, "genera codul QR");
@@ -561,9 +565,10 @@ app.get("/admin/events/:slug/cartonas.jpg", async (req, res) => {
     const event = await digi.getEvent(req.params.slug);
     if (!event) return res.status(404).send("Nu exista.");
     const s = await getSettings();
-    const buf = await cartonas({ event, url: linkPublic(s, `u/${event.slug}`), s });
+    const marca = req.query.marca === "1";
+    const buf = await cartonas({ event, url: linkPublic(s, `u/${event.slug}`), s, marca });
     res.setHeader("Content-Type", "image/jpeg");
-    res.setHeader("Content-Disposition", `attachment; filename="cartonas-9x13-${event.slug}.jpg"`);
+    res.setHeader("Content-Disposition", `attachment; filename="cartonas-9x13-${marca ? "marianm-" : ""}${event.slug}.jpg"`);
     res.send(buf);
   } catch (err) {
     eroareAdmin(res, err, "face cartonașul");

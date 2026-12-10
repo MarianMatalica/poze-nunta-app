@@ -210,3 +210,6 @@ details.texte > summary::after { content: "Deschide"; color: var(--visiniu); fon
 details.texte[open] > summary::after { content: "Strânge"; }
 details.texte > summary h2 { margin: 0; }
 details.texte[open] > summary { margin-bottom: 16px; }
+.bifa.lat { grid-column: 1 / -1; padding: 6px 0 4px; }
+.link-row.personalizat { margin-top: 10px; align-items: center; }
+.link-row.personalizat span { font-size: 14px; color: var(--slab, #56625E); }
