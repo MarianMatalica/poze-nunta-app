@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title><%= nume %>, albumul vostru</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#F5F1EA" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/album.css" />
+</head>
+<body>
+<header>
+  <p class="fel">Albumul vostru</p>
+  <h1><%= nume %></h1>
+  <div id="stare" class="stare" role="status" hidden></div>
+  <p id="indemn" class="indemn">Răsfoiți-l în voie. Dacă vreți să schimbați ceva la o deschidere, scrieți sub ea, apoi trimiteți-mi totul o singură dată, din butonul de jos. Dacă vă place așa cum e, îl aprobați.</p>
+  <div class="mod" role="group" aria-label="Cum vedeți albumul">
+    <button type="button" data-mod="lista">Una sub alta</button>
+    <button type="button" data-mod="carte">Ca un album</button>
+  </div>
+</header>
+<main>
+  <div id="album"></div>
+  <nav id="rasfoit" aria-label="Răsfoit"><button type="button" id="inapoi" aria-label="Deschiderea dinainte">‹</button><span id="unde" aria-live="polite"></span><button type="button" id="inainte" aria-label="Deschiderea următoare">›</button></nav>
+  <section id="altceva"><label for="general">Mai e ceva de spus despre tot albumul?</label><textarea id="general" rows="3" maxlength="2000"></textarea><div class="spus" id="spusgeneral"></div></section>
+</main>
+<footer><%= settings.fotograf %></footer>
+<div id="jos"><span id="cate" aria-live="polite"></span><button type="button" id="aproba" class="b2">Aprob albumul</button><button type="button" id="trimite" class="b1" disabled>Trimite observațiile</button></div>
+<dialog id="intreb"><h2></h2><p></p><div class="act"><button type="button" class="b2" value="nu"></button><button type="button" class="b1" value="da"></button></div></dialog>
+<div id="mare" hidden><div id="maredoc"><img alt="" /></div><button type="button" aria-label="Închide">×</button></div>
+<script id="date" type="application/json"><%- date %></script>
+<script src="/album.js"></script>
+</body>
+</html>

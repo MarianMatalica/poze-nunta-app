@@ -1129,6 +1129,9 @@ function bucurestiLaUtc(local) {
   return Math.round(t / 1000);
 }
 
+// albumele trimise mirilor spre verificare, din aplicatia de machetat
+require("./lib/albume")(app, { BASE_URL, cors });
+
 app.get("/api/ping", (req, res) => {
   cors(res);
   res.setHeader("Cache-Control", "no-store");
