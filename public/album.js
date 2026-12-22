@@ -40,7 +40,7 @@
   }
   function stare() {
     var ap = aprobat(), acumTrimise = D.trimiteri.filter(function (t) { return t.v === D.versiune && t.tip === "observatii"; }), S = $("#stare"); S.textContent = ""; S.hidden = false;
-    if (ap) S.append(el("b", "", "Albumul e aprobat"), "Ați aprobat pe " + ziua(ap.la) + ". Vă mulțumesc! De aici merge la tipar.");
+    if (ap) S.append(el("b", "", "Albumul e aprobat"), "Ați aprobat pe " + ziua(ap.la) + ". Vă mulțumesc! " + (D.tipar ? "E deja la tipar." : "De aici merge la tipar."), inPlus());
     else if (acumTrimise.length) S.append(el("b", "", "Am primit observațiile"), "Lucrez la ele și vă scriu când e gata varianta nouă. O găsiți tot aici, la același link. Dacă v-ați mai gândit la ceva, puteți trimite din nou.");
     else if (D.versiune > 1) { var m = D.deschideri.filter(function (d) { return d.noua; }).length; S.append(el("b", "", "E gata varianta nouă"), C && C.noua ? "Coperta" + (m ? " și " + (m === 1 ? "o deschidere" : m + (m >= 20 ? " de" : "") + " deschideri") + " sunt schimbate" : " e schimbată") + " față de data trecută. Sub " + (m ? "ele" : "ea") + " scrie „modificată”." : m ? (m === 1 ? "O deschidere e schimbată față de data trecută. Sub ea" : m + (m >= 20 ? " de" : "") + " deschideri sunt schimbate față de data trecută. Sub ele") + " scrie „modificată”." : "Uitați-vă din nou prin album și spuneți-mi cum vi se pare."); }
     else S.hidden = true;
@@ -48,6 +48,43 @@
     T.forEach(function (d) { if (!d.id) return; if (ap) { d.t.hidden = d.w.hidden = true; } spuse(d.sp, function (t) { return t.obs && t.obs[d.id]; }); }); spuse($("#spusgeneral"), function (t) { return t.general; });
     bara();
   }
+
+  // ---------- albume în plus, după aprobare ----------
+  var X = $("#extra"), P = D.preturi, ales = { a20: 0, a30: 0, cutii: 0 }, randuri = {};
+  var cere = function () { return D.extra && D.extra.total ? D.extra : null; };
+  var suma = function (a) { return Math.floor(a.a20 / 3) * P.p20[2] + (a.a20 % 3 ? P.p20[a.a20 % 3 - 1] : 0) + a.a30 * P.p30 + a.cutii * P.cutie; };
+  var spus = function (a) { var n = function (x, f) { return x ? (x === 1 ? "un album " : x + " albume ") + f : ""; }; var L = [n(a.a20, "20×20"), n(a.a30, "30×30"), a.cutii ? (a.cutii === 1 ? "o cutie cu stick" : a.cutii + " cutii cu stick") : ""].filter(Boolean); return (L.length > 1 ? L.slice(0, -1).join(", ") + " și " : "") + L[L.length - 1]; };
+  function inPlus() { // rândul din cartonașul „Albumul e aprobat”
+    var d = el("div", "inplus"), v = cere(); if (v) d.append("Ați cerut în plus " + spus(v) + ", în total " + v.total + " €. Vă scriu eu și stabilim restul.");
+    if (!D.tipar) { var b = el("button", v ? "scrie" : "b2", v ? "Schimb ce am ales" : "Vreau un album în plus"); b.type = "button"; b.onclick = laExtra; d.append(b); }
+    return d.childNodes.length ? d : "";
+  }
+  [["a20", "Album 20×20", P.p20[0] + " €. Două costă " + P.p20[1] + " €, trei " + P.p20[2] + " €.", 20], ["a30", "Album 30×30", P.p30 + " € bucata.", 30], ["cutii", "Cutie și stick USB", "Albumele în plus vin fără cutie. Cu tot cu stick, cutia costă " + P.cutie + " €."]].forEach(function (r) {
+    var d = el("div", "exr"), i = el("div", "exi"), t = el("div", "ext"), p = el("div", "expas"), m = el("button", "", "−"), o = el("output", "", "0"), u = el("button", "", "+"), schimb = function (k) { return function () { ales[r[0]] += k; extra(); }; };
+    if (r[3]) { var g = el("img"); g.alt = ""; g.src = poza(C ? { f: C.fata } : D.deschideri[0]); g.style.width = r[3] / 30 * 100 + "%"; g.style.aspectRatio = C ? 1 : D.raport; i.append(g); }
+    m.type = u.type = "button"; m.setAttribute("aria-label", "Mai puține: " + r[1]); u.setAttribute("aria-label", "Mai multe: " + r[1]); m.onclick = schimb(-1); u.onclick = schimb(1); t.append(el("b", "", r[1]), el("span", "", r[2])); p.append(m, o, u); d.append(i, t, p); $("#exrand").append(d); randuri[r[0]] = { d: d, m: m, o: o, u: u };
+  });
+  function extra() {
+    var a = ales, n = a.a20 + a.a30, v = cere(); a.cutii = Math.min(a.cutii, n);
+    ["a20", "a30", "cutii"].forEach(function (k) { var r = randuri[k]; r.o.textContent = a[k]; r.m.disabled = !a[k]; r.u.disabled = a[k] >= (k === "cutii" ? Math.min(P.max, n) : P.max); }); randuri.cutii.d.hidden = !n;
+    $("#extotal").textContent = n ? "În total " + suma(a) + " €" : ""; $("#exda").disabled = !n; $("#exnu").textContent = v ? "Nu mai vreau nimic în plus" : "Nu, mulțumim"; $("#exsus").textContent = v ? "Ați cerut deja " + spus(v) : "Albumul e aprobat. Vă mulțumesc!";
+  }
+  function pagina() { // #in-plus în adresă, ca butonul „înapoi” al telefonului să ducă la album
+    var da = location.hash === "#in-plus" && !!aprobat() && !D.tipar, era = !X.hidden; if (da === era) return; X.hidden = !da; document.body.classList.toggle("inplus", da);
+    if (da) { var v = cere(); ales = { a20: v ? v.a20 : 0, a30: v ? v.a30 : 0, cutii: v ? v.cutii : 0 }; mareDesk(false); extra(); X.querySelector("h2").focus({ preventScroll: true }); } else carte.asaza();
+    scrollTo(0, 0);
+  }
+  function laExtra() { location.hash = "in-plus"; pagina(); }
+  function laAlbum() { history.replaceState(null, "", location.pathname + location.search); pagina(); }
+  function trimiteExtra(b, a) {
+    var B = [$("#exda"), $("#exnu")], text = b.textContent; B.forEach(function (x) { x.disabled = true; }); b.textContent = "Se trimite…";
+    fetch("/album/" + D.slug + "/extra" + Q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(a) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "Nu s-a putut trimite. Încercați din nou."); return j; }); })
+      .then(function (j) { D.extra = j.extra; stare(); laAlbum(); })
+      .catch(function (e) { intreaba("Nu s-a trimis", e instanceof TypeError ? "Verificați internetul și încercați din nou." : e.message, "Am înțeles"); })
+      .then(function () { b.textContent = text; B[1].disabled = false; extra(); });
+  }
+  $("#exda").onclick = function () { trimiteExtra(this, ales); }; $("#exnu").onclick = function () { trimiteExtra(this, { a20: 0, a30: 0, cutii: 0 }); }; $("#exinapoi").onclick = laAlbum; addEventListener("hashchange", pagina);
 
   function intreaba(titlu, text, da, nu) {
     return new Promise(function (ok) {
@@ -61,7 +98,7 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "Nu s-a putut trimite. Ce ați scris a rămas aici, încercați din nou."); return j; }); })
       .then(function (j) {
         D.trimiteri = j.trimiteri; if (tip === "observatii") { c = { obs: {}, general: "" }; tine(); G.value = ""; T.forEach(function (d) { if (!d.id) return; d.t.value = ""; d.t.hidden = true; d.w.hidden = false; }); }
-        stare(); scrollTo({ top: 0, behavior: "smooth" });
+        stare(); if (tip === "aprobat" && !cere() && !D.tipar) laExtra(); else scrollTo({ top: 0, behavior: "smooth" });
       })
       .catch(function (e) { intreaba("Nu s-a trimis", e instanceof TypeError ? "Verificați internetul și încercați din nou. Ce ați scris a rămas aici." : e.message, "Am înțeles"); })
       .then(function () { B[0].textContent = text; B[1].textContent = "Aprob albumul"; B[1].disabled = false; bara(); });
@@ -92,6 +129,7 @@
   document.querySelectorAll("[data-mod]").forEach(function (b) { b.onclick = function () { mod(b.dataset.mod); }; });
   $("#inapoi").onclick = function () { mergi(-1); }; $("#inainte").onclick = function () { mergi(1); };
   addEventListener("keydown", function (e) {
+    if (!X.hidden) { if (e.key === "Escape" && !$("#intreb").open) laAlbum(); return; }
     if (!$("#mare").hidden) { if (e.key === "Escape") inchide(); else if (e.key === "ArrowRight") altaMare(1); else if (e.key === "ArrowLeft") altaMare(-1); return; }
     if (e.key === "Escape" && eMare()) return mareDesk(false);
     if (/TEXTAREA/.test(e.target.tagName) || $("#intreb").open || !document.body.classList.contains("carte")) return;
@@ -117,5 +155,5 @@
   document.addEventListener("pointerdown", function (e) { jos = e.target; }); document.addEventListener("click", function (e) { if (eMare() && e.target === jos && !e.target.closest(".poza, button, dialog")) mareDesk(false); }); // clic pe lângă album
   inPicioare.addEventListener("change", function () { if (inPicioare.matches) mareDesk(false); else if (!$("#mare").hidden) inchide(); });
 
-  var m0 = "lista"; try { m0 = localStorage.getItem("album-mod") || "lista"; } catch (e) { } mod(m0); stare();
+  var m0 = "lista"; try { m0 = localStorage.getItem("album-mod") || "lista"; } catch (e) { } mod(m0); stare(); pagina();
 })();

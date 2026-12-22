@@ -1,6 +1,30 @@
 <%- include("_antet", { titlu: "Albume", sectiune: "albume" }) %>
 <% const zi = (iso) => iso ? new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : ""; %>
 <h1>Albume trimise mirilor</h1>
+<% if (sters) { %><p class="salvat" role="status">Am șters albumul „<%= sters %>”. Linkul lui nu mai merge.</p><% } %>
+<section class="bloc">
+  <h2>Albumele de acum</h2>
+  <% if (!albume.length) { %><p class="gol-mare">Nu ai trimis încă niciun album.</p><% } else { %>
+  <table class="evenimente albume">
+    <thead><tr><th>Mirii</th><th>Trimis</th><th>Răspunsul lor</th><th></th></tr></thead>
+    <tbody><% albume.forEach((a) => { %>
+      <tr>
+        <td class="cuplu">
+          <% if (a.versiune) { %><a href="<%= a.link %>" target="_blank" rel="noopener"><%= a.nume %></a>
+          <span class="linkul"><%= a.link %></span><% } else { %><%= a.nume %><% } %>
+        </td>
+        <td data-l="Trimis"><% if (a.versiune) { %>Varianta <%= a.versiune %>, <%= zi(a.trimisLa) %><% } else { %>Trimitere neterminată<% } %></td>
+        <td data-l="Răspunsul lor"><%= a.aprobat ? "Aprobat pe " + zi(a.aprobat.la) : a.observatii ? (a.observatii === 1 ? "Au trimis observații" : "Au trimis observații de " + a.observatii + " ori") : a.versiune ? "Încă nimic" : "" %><% if (a.extra) { %><br /><strong><%= a.extra %></strong><% } %><% if (a.tipar) { %><br />La tipar din <%= zi(a.tipar) %><% } %></td>
+        <td class="fac">
+          <% if (a.versiune) { %><button class="buton contur mic" type="button" data-link="<%= a.link %>">Copiază linkul</button><% } %>
+          <% if (a.aprobat) { %><form method="POST" action="/admin/albume/<%= a.slug %>/tipar"><button class="buton contur mic" type="submit"><%= a.tipar ? "Nu e încă la tipar" : "E la tipar" %></button></form><% } %>
+          <form method="POST" action="/admin/albume/<%= a.slug %>/sterge" data-sterge="<%= a.nume %>"><button class="buton contur mic" type="submit">Șterge</button></form>
+        </td>
+      </tr><% }) %></tbody>
+  </table>
+  <p class="slab">Observațiile se văd în aplicația de albume, la deschiderea lor. După ce aprobă, mirii pot cere albume în plus până apeși „E la tipar”.</p>
+  <% } %>
+</section>
 <section class="bloc">
   <h2>Cheia pentru aplicația de albume</h2>
   <% if (cheie) { %>
@@ -8,22 +32,13 @@
   <p><input type="text" readonly value="<%= cheie %>" onclick="this.select()" style="width:100%;max-width:420px" aria-label="Cheia" /></p>
   <% } else { %><p>Pe server lipsește ADMIN_PASSWORD, așa că aplicația nu poate trimite albume.</p><% } %>
 </section>
-<section class="bloc">
-  <h2>Albumele de acum</h2>
-  <% if (!albume.length) { %><p class="gol-mare">Nu ai trimis încă niciun album.</p><% } else { %>
-  <table class="evenimente">
-    <thead><tr><th>Mirii</th><th>Varianta</th><th>Trimis</th><th>Răspunsul lor</th></tr></thead>
-    <tbody><% albume.forEach((a) => { %>
-      <tr>
-        <td class="cuplu"><% if (a.versiune) { %><a href="<%= a.link %>" target="_blank" rel="noopener"><%= a.nume %></a><% } else { %><%= a.nume %><% } %></td>
-        <td class="nr" data-l="Varianta"><%= a.versiune || "neterminat" %></td>
-        <td data-l="Trimis"><%= zi(a.trimisLa) %></td>
-        <td data-l="Răspunsul lor"><%= a.aprobat ? "aprobat pe " + zi(a.aprobat.la) : a.observatii ? (a.observatii === 1 ? "au trimis observații" : "au trimis observații de " + a.observatii + " ori") : "încă nimic" %></td>
-      </tr><% }) %></tbody>
-  </table>
-  <p class="slab">Observațiile se văd în aplicația de albume, la deschiderea lor. Tot de acolo oprești un link.</p>
-  <% } %>
-</section>
 </main>
+<script>
+document.querySelectorAll("[data-link]").forEach((b) => b.onclick = () => navigator.clipboard.writeText(b.dataset.link).then(() => { b.textContent = "Copiat"; setTimeout(() => { b.textContent = "Copiază linkul"; }, 2000); }));
+document.querySelectorAll("[data-sterge]").forEach((f) => f.onsubmit = () => {
+  if (!confirm(`Ștergi albumul „${f.dataset.sterge}” de pe server?\n\nLinkul mirilor nu mai merge, iar observațiile și ce au ales se șterg. Albumul din aplicația ta rămâne.`)) return false;
+  f.querySelector("button").disabled = true; f.querySelector("button").textContent = "Se șterge…";
+});
+</script>
 </body>
 </html>

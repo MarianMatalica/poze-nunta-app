@@ -262,3 +262,10 @@ details.texte .despre-grup { margin: -6px 0 14px; }
 .tp-buton { background: var(--a); color: var(--pa); border-radius: 3px; padding: 10px; font-weight: 600; font-size: 14px; }
 .tema-avertisment { grid-column: 1; color: #8a3b12; margin: 0; }
 @media (max-width: 640px) { .teme { grid-template-columns: 1fr; } .tema-previzualizare { grid-column: 1; grid-row: auto; max-width: 200px; } }
+
+/* albumele trimise mirilor: linkul sub nume, butoanele la capat */
+.albume .linkul { display: block; margin-top: 4px; max-width: 34ch; font-size: 13px; line-height: 1.4; color: var(--text-slab); overflow-wrap: anywhere; user-select: all; }
+.albume .fac { text-align: right; }
+.albume .fac form { display: inline; margin: 0; }
+.albume .fac .buton { margin: 0 0 6px 4px; white-space: nowrap; }
+@media (max-width: 720px) { .albume .fac { text-align: left; padding-top: 10px; } .albume .fac .buton { margin: 0 6px 6px 0; min-height: 40px; } .albume .linkul { max-width: none; } }

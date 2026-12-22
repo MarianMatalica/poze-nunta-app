@@ -28,6 +28,16 @@
   <nav id="rasfoit" aria-label="Răsfoit"><button type="button" id="inapoi" aria-label="Deschiderea dinainte">‹</button><span id="unde" aria-live="polite"></span><button type="button" id="inainte" aria-label="Deschiderea următoare">›</button></nav>
   <section id="altceva"><label for="general">Mai e ceva de spus despre tot albumul?</label><textarea id="general" rows="3" maxlength="2000"></textarea><div class="spus" id="spusgeneral"></div></section>
 </main>
+<section id="extra" hidden>
+  <p class="fel" id="exsus"></p>
+  <h2 tabindex="-1">Mai vreți un album?</h2>
+  <p class="extext">Părinții și nașii se bucură mult de un album al lor. Îl fac după aceeași machetă pe care ați aprobat-o și îl trimit la tipar odată cu al vostru.</p>
+  <div id="exrand"></div>
+  <p id="extotal" aria-live="polite"></p>
+  <div class="exact"><button type="button" class="b1" id="exda">Vreau și acestea</button><button type="button" class="b2" id="exnu">Nu, mulțumim</button></div>
+  <p class="exnota">Nu plătiți nimic acum. Vă scriu eu și stabilim restul împreună.</p>
+  <button type="button" class="scrie" id="exinapoi">Înapoi la album</button>
+</section>
 <footer><%= settings.fotograf %></footer>
 <div id="jos"><span id="cate" aria-live="polite"></span><button type="button" id="aproba" class="b2">Aprob albumul</button><button type="button" id="trimite" class="b1" disabled>Trimite observațiile</button></div>
 <dialog id="intreb"><h2></h2><p></p><div class="act"><button type="button" class="b2" value="nu"></button><button type="button" class="b1" value="da"></button></div></dialog>
