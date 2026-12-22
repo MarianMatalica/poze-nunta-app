@@ -37,7 +37,9 @@ dialog { border:0; border-radius:16px; padding:28px; width:min(440px, 100vw - 32
 @media (max-width:560px) { header { padding-top:32px; } .d { margin-bottom:44px; } #cate { display:none; } #jos button { flex:1; padding:0 8px; font-size:15px; } }
 @media (min-width:801px) { main { display:flex; flex-direction:column; } .carte #rasfoit { order:-1; margin:-8px 0 16px; } .carte #rasfoit button { width:46px; height:46px; min-height:0; font-size:28px; } }
 /* răsfoitul 3D (carte.js, același ca în aplicația de machetat) */
-.c3{position:absolute;z-index:3;pointer-events:none;perspective-origin:50% 42%}.c3 canvas{display:block}.c3j{position:absolute;top:0;left:0;width:50%;height:100%;overflow:hidden}.c3j.c3d{left:50%}
-.c3f{position:absolute;top:0;transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}.c3p{position:absolute;top:0;left:0;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}.c3s{transform:rotateY(180deg)}.c3n{position:absolute;inset:0;}
-.c3u{position:absolute;top:0;bottom:0;opacity:0}.c3d .c3u{left:0;background:linear-gradient(90deg,#000c,#0006 60%,#0000)}.c3j:not(.c3d) .c3u{right:0;background:linear-gradient(270deg,#000c,#0006 60%,#0000)}.c3trage,.c3trage *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
-body { overflow-x:clip; } .poza { user-select:none; -webkit-user-select:none; } .carte .poza { cursor:grab; }
+.c3{position:absolute;z-index:3;pointer-events:none}.c3 canvas{display:block}.c3j{position:absolute;top:0;left:0;width:50%;height:100%;overflow:hidden}.c3j.c3d{left:50%}.c3b{position:absolute;inset:0;box-shadow:0 2px 4px #0000000f,0 18px 40px -22px #00000059}
+.c3trage,.c3trage *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+/* coperta: „una sub alta” e un pătrat pe mijloc; „ca un album” stă în jumătatea ei de deschidere */
+.poza { aspect-ratio:var(--raport); } .cop .poza { aspect-ratio:1; width:min(100%, 560px); margin:0 auto; background:none; box-shadow:0 2px 4px #00000026, 0 24px 44px -20px #00000080; } .cop .poza::after { display:none; } .cop canvas { display:block; height:100%; width:200%; } .fata canvas { margin-left:-100%; } .cop .rand, .cop textarea, .cop .spus { max-width:560px; margin-left:auto; margin-right:auto; }
+.carte .cop .poza { aspect-ratio:var(--raport); width:100%; box-shadow:none; overflow:visible; } .carte .cop canvas { width:100%; margin:0; filter:drop-shadow(0 14px 20px #00000059); } .carte .fata > :not(.poza) { transform:translateX(25%); } .carte .spate > :not(.poza) { transform:translateX(-25%); }
+body, main { overflow-x:clip; } .poza { user-select:none; -webkit-user-select:none; } .carte .poza { cursor:grab; }

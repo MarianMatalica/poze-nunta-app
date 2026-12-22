@@ -1,14 +1,17 @@
 (function () {
   var D = JSON.parse(document.getElementById("date").textContent), $ = function (s) { return document.querySelector(s); };
-  var Q = "?k=" + encodeURIComponent(D.k), N = D.deschideri.length, CIORNA = "album-" + D.slug, acum = 0;
+  var Q = "?k=" + encodeURIComponent(D.k), N = D.deschideri.length, C = D.coperta, CIORNA = "album-" + D.slug, acum = 0;
   var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   var cate = function (n) { return n === 1 ? "o observație" : n + (n % 100 >= 20 || (n > 99 && n % 100 === 0) ? " de observații" : " observații"); };
   var ziua = function (iso) { return new Date(iso).toLocaleString("ro-RO", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); };
   var poza = function (d) { return "/album/" + D.slug + "/foto/" + d.f + Q; };
+  // tot ce se răsfoiește: coperta (dacă e trimisă), deschiderile, spatele
+  var T = (C ? [{ id: "coperta", cop: "fata", f: C.fata, noua: C.noua }] : []).concat(D.deschideri, C ? [{ cop: "spate", f: C.spate }] : []);
+  var numele = function (d) { return d.cop ? (d.cop === "fata" ? "Coperta, fața" : "Coperta, spatele") : "Deschiderea " + (D.deschideri.indexOf(d) + 1); };
   // Ce au scris, dar nu au trimis, rămâne pe telefonul lor.
   var c = {}; try { c = JSON.parse(localStorage.getItem(CIORNA) || "{}"); } catch (e) { } c.obs = c.obs || {}; c.general = c.general || "";
   var tine = function () { try { localStorage.setItem(CIORNA, JSON.stringify(c)); } catch (e) { } };
-  var scrise = function () { return D.deschideri.filter(function (d) { return (c.obs[d.id] || "").trim(); }).length + (c.general.trim() ? 1 : 0); };
+  var scrise = function () { return T.filter(function (d) { return (c.obs[d.id] || "").trim(); }).length + (c.general.trim() ? 1 : 0); };
   var aprobat = function () { return D.trimiteri.filter(function (t) { return t.tip === "aprobat" && t.v === D.versiune; })[0]; };
   document.documentElement.style.setProperty("--raport", D.raport);
 
@@ -17,17 +20,18 @@
     D.trimiteri.forEach(function (t) { var x = ia(t); if (!x) return; var p = el("p"); p.append(el("small", "", (t.v < D.versiune ? "Ați cerut la varianta dinainte" : "Ați trimis") + ", " + ziua(t.la)), x); loc.append(p); });
   }
   var A = $("#album");
-  D.deschideri.forEach(function (d, i) {
-    var a = el("article", "d"), b = el("button", "poza"), g = el("img"), r = el("div", "rand"), s = el("span", "", "Deschiderea " + (i + 1) + " din " + N), w = el("button", "scrie", "Scrie o observație"), t = el("textarea"), sp = el("div", "spus");
-    b.type = w.type = "button"; b.style.aspectRatio = D.raport; b.setAttribute("aria-label", "Vezi mare deschiderea " + (i + 1)); g.alt = "Deschiderea " + (i + 1); g.loading = i < 2 ? "eager" : "lazy"; g.decoding = "async"; g.src = poza(d); g.draggable = false;
+  T.forEach(function (d, i) {
+    var a = el("article", "d" + (d.cop ? " cop " + d.cop : "")), b = el("button", "poza"), g = el("img"), r = el("div", "rand"), s = el("span", "", numele(d) + (d.cop ? "" : " din " + N)), w = el("button", "scrie", "Scrie o observație"), t = el("textarea"), sp = el("div", "spus");
+    b.type = w.type = "button"; b.setAttribute("aria-label", "Vezi mare: " + numele(d)); g.alt = numele(d); g.loading = d.cop || i < 3 ? "eager" : "lazy"; g.decoding = "async"; g.src = poza(d); g.draggable = false;
     g.onerror = function () { if (g.dataset.iar) return; g.dataset.iar = 1; setTimeout(function () { g.src = poza(d) + "&iar=1"; }, 1500); };
+    if (d.cop) { var p = el("canvas"); g.onload = function () { var K = g.naturalWidth; p.width = 2 * K; p.height = K; p.getContext("2d").drawImage(g, d.cop === "fata" ? K : 0, 0); d.gata = p; }; } // fața stă în jumătatea din dreapta, ca la un album închis
     if (d.noua) s.append(" ", el("em", "", "· modificată"));
-    t.rows = 2; t.maxLength = 1000; t.setAttribute("aria-label", "Observație la deschiderea " + (i + 1)); t.placeholder = "Ce ați schimba aici?"; t.value = c.obs[d.id] || ""; t.hidden = !t.value; w.hidden = !!t.value;
+    t.rows = 2; t.maxLength = 1000; t.setAttribute("aria-label", "Observație: " + numele(d)); t.placeholder = d.cop ? "Ce ați schimba la copertă?" : "Ce ați schimba aici?"; t.value = c.obs[d.id] || ""; t.hidden = !t.value; w.hidden = !!t.value;
     w.onclick = function () { t.hidden = false; w.hidden = true; t.focus(); };
     t.oninput = function () { c.obs[d.id] = t.value; tine(); bara(); };
     t.onblur = function () { if (!t.value.trim()) { t.hidden = true; w.hidden = false; } };
-    b.onclick = function () { if (!carte.tras()) mare(d, i); };
-    b.append(g); r.append(s, w); a.append(b, r, t, sp); A.append(a); d.el = a; d.t = t; d.w = w; d.sp = sp;
+    b.onclick = function () { if (!carte.tras()) mare(d); };
+    b.append(d.cop ? p : g); r.append(s); a.append(b, r); if (d.id) { r.append(w); a.append(t, sp); d.t = t; d.w = w; d.sp = sp; } A.append(a); d.el = a; d.img = g;
   });
   var G = $("#general"); G.value = c.general; G.oninput = function () { c.general = G.value; tine(); bara(); };
 
@@ -38,10 +42,10 @@
     var ap = aprobat(), acumTrimise = D.trimiteri.filter(function (t) { return t.v === D.versiune && t.tip === "observatii"; }), S = $("#stare"); S.textContent = ""; S.hidden = false;
     if (ap) S.append(el("b", "", "Albumul e aprobat"), "Ați aprobat pe " + ziua(ap.la) + ". Vă mulțumesc! De aici merge la tipar.");
     else if (acumTrimise.length) S.append(el("b", "", "Am primit observațiile"), "Lucrez la ele și vă scriu când e gata varianta nouă. O găsiți tot aici, la același link. Dacă v-ați mai gândit la ceva, puteți trimite din nou.");
-    else if (D.versiune > 1) { var m = D.deschideri.filter(function (d) { return d.noua; }).length; S.append(el("b", "", "E gata varianta nouă"), m ? (m === 1 ? "O deschidere e schimbată față de data trecută. Sub ea" : m + (m >= 20 ? " de" : "") + " deschideri sunt schimbate față de data trecută. Sub ele") + " scrie „modificată”." : "Uitați-vă din nou prin album și spuneți-mi cum vi se pare."); }
+    else if (D.versiune > 1) { var m = D.deschideri.filter(function (d) { return d.noua; }).length; S.append(el("b", "", "E gata varianta nouă"), C && C.noua ? "Coperta" + (m ? " și " + (m === 1 ? "o deschidere" : m + (m >= 20 ? " de" : "") + " deschideri") + " sunt schimbate" : " e schimbată") + " față de data trecută. Sub " + (m ? "ele" : "ea") + " scrie „modificată”." : m ? (m === 1 ? "O deschidere e schimbată față de data trecută. Sub ea" : m + (m >= 20 ? " de" : "") + " deschideri sunt schimbate față de data trecută. Sub ele") + " scrie „modificată”." : "Uitați-vă din nou prin album și spuneți-mi cum vi se pare."); }
     else S.hidden = true;
     $("#indemn").hidden = !!ap; $("#jos").hidden = !!ap; $("#altceva").hidden = !!ap && !D.trimiteri.some(function (t) { return t.general; }); G.hidden = !!ap; if (ap) $("#altceva label").textContent = "Despre tot albumul";
-    D.deschideri.forEach(function (d) { if (ap) { d.t.hidden = d.w.hidden = true; } spuse(d.sp, function (t) { return t.obs && t.obs[d.id]; }); }); spuse($("#spusgeneral"), function (t) { return t.general; });
+    T.forEach(function (d) { if (!d.id) return; if (ap) { d.t.hidden = d.w.hidden = true; } spuse(d.sp, function (t) { return t.obs && t.obs[d.id]; }); }); spuse($("#spusgeneral"), function (t) { return t.general; });
     bara();
   }
 
@@ -56,7 +60,7 @@
     fetch("/album/" + D.slug + "/trimite" + Q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tip: tip, versiune: D.versiune, obs: c.obs, general: c.general }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.error || "Nu s-a putut trimite. Ce ați scris a rămas aici, încercați din nou."); return j; }); })
       .then(function (j) {
-        D.trimiteri = j.trimiteri; if (tip === "observatii") { c = { obs: {}, general: "" }; tine(); G.value = ""; D.deschideri.forEach(function (d) { d.t.value = ""; d.t.hidden = true; d.w.hidden = false; }); }
+        D.trimiteri = j.trimiteri; if (tip === "observatii") { c = { obs: {}, general: "" }; tine(); G.value = ""; T.forEach(function (d) { if (!d.id) return; d.t.value = ""; d.t.hidden = true; d.w.hidden = false; }); }
         stare(); scrollTo({ top: 0, behavior: "smooth" });
       })
       .catch(function (e) { intreaba("Nu s-a trimis", e instanceof TypeError ? "Verificați internetul și încercați din nou. Ce ați scris a rămas aici." : e.message, "Am înțeles"); })
@@ -72,16 +76,19 @@
   function mod(m) {
     carte.termina();
     document.body.classList.toggle("carte", m === "carte"); document.querySelectorAll("[data-mod]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.mod === m); });
-    try { localStorage.setItem("album-mod", m); } catch (e) { } arata();
+    try { localStorage.setItem("album-mod", m); } catch (e) { } arata(); carte.asaza();
   }
-  function arata() { D.deschideri.forEach(function (d, i) { d.el.classList.toggle("acum", i === acum); if (Math.abs(i - acum) < 3 && document.body.classList.contains("carte")) d.el.querySelector("img").loading = "eager"; }); $("#unde").textContent = acum + 1 + " din " + N; $("#inapoi").disabled = !acum; $("#inainte").disabled = acum === N - 1; }
+  function arata() { T.forEach(function (d, i) { d.el.classList.toggle("acum", i === acum); if (Math.abs(i - acum) < 3 && document.body.classList.contains("carte")) d.img.loading = "eager"; }); $("#unde").textContent = T[acum].cop ? "Coperta" : D.deschideri.indexOf(T[acum]) + 1 + " din " + N; $("#inapoi").disabled = !acum; $("#inainte").disabled = acum === T.length - 1; }
   // foaia 3D (carte.js) e aceeași ca în aplicația de machetat
   var carte = Carte({
-    loc: A, n: function () { return N; }, acum: function () { return acum; }, cutie: function () { return D.deschideri[acum].el.querySelector(".poza"); },
-    img: function (i) { var g = D.deschideri[i].el.querySelector("img"); return g.complete && g.naturalWidth ? g : null; },
-    gata: function (i) { acum = i; arata(); }, prinde: function (e) { return document.body.classList.contains("carte") && !!e.target.closest(".poza"); }
+    loc: A, n: function () { return T.length; }, acum: function () { return acum; }, cutie: function () { return T[acum].el.querySelector(".poza"); },
+    img: function (i) { var g = T[i].img; if (T[i].cop) return T[i].gata || null; return g.complete && g.naturalWidth ? g : null; },
+    gata: function (i) { acum = i; arata(); }, prinde: function (e) { return document.body.classList.contains("carte") && !!e.target.closest(".poza"); },
+    // coperta: album închis pe mijloc, care se deschide spre stânga și se închide la spate
+    gol: function (i) { return { fata: "st", spate: "dr" }[T[i].cop]; }, muchie: function () { return C.muchie; },
+    deplas: C && function (p) { if (!document.body.classList.contains("carte")) return 0; var W = A.clientWidth / 4, n = T.length - 1; return p < 1 ? (p - 1) * W : p > n - 1 ? (p - n + 1) * W : 0; }
   });
-  var mergi = carte.mergi; addEventListener("resize", function () { carte.termina(); });
+  var mergi = carte.mergi; addEventListener("resize", function () { carte.termina(); carte.asaza(); });
   document.querySelectorAll("[data-mod]").forEach(function (b) { b.onclick = function () { mod(b.dataset.mod); }; });
   $("#inapoi").onclick = function () { mergi(-1); }; $("#inainte").onclick = function () { mergi(1); };
   addEventListener("keydown", function (e) {
@@ -91,7 +98,7 @@
   });
   // ---------- poza mare: pe telefon se trage în lateral ----------
   var inainteMare = null;
-  function mare(d, i) { var g = $("#mare img"), L = $("#maredoc"); inainteMare = document.activeElement; g.src = poza(d); g.alt = "Deschiderea " + (i + 1); $("#mare").hidden = false; document.body.style.overflow = "hidden"; L.scrollLeft = 0; $("#mare button").focus(); }
+  function mare(d) { var g = $("#mare img"), L = $("#maredoc"); inainteMare = document.activeElement; g.src = poza(d); g.alt = numele(d); $("#mare").hidden = false; document.body.style.overflow = "hidden"; L.scrollLeft = 0; $("#mare button").focus(); }
   function inchide() { $("#mare").hidden = true; document.body.style.overflow = ""; if (inainteMare) inainteMare.focus({ preventScroll: true }); }
   $("#mare button").onclick = inchide; $("#mare").onclick = function (e) { if (e.target.id === "maredoc") inchide(); };
 
