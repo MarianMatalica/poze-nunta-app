@@ -15,7 +15,7 @@ button { font:600 16px/1.2 var(--sans); color:var(--text); border:0; background:
 .b1, .b2 { padding:0 20px; border-radius:9px; white-space:nowrap; }
 .b1 { background:linear-gradient(#37332d, #1C1A17); color:#fff; box-shadow:0 6px 14px -8px #000000a0; } .b1:disabled { background:#cfc7b8; color:#5d574e; box-shadow:none; cursor:default; }
 .b2 { background:var(--hartie); box-shadow:inset 0 0 0 1px var(--linie); }
-#album { width:var(--lat); margin:0 auto; perspective:2400px; }
+#album { width:var(--lat); margin:0 auto; position:relative; }
 .d { margin:0 0 56px; }
 .poza { position:relative; display:block; width:100%; min-height:0; padding:0; background:#fff; box-shadow:0 2px 4px #0000000f, 0 18px 40px -22px #00000059; cursor:zoom-in; overflow:hidden; }
 .poza img { display:block; width:100%; height:100%; } .poza::after { content:""; position:absolute; inset:0 calc(50% - 5%); background:linear-gradient(90deg, #0000, #00000014 46%, #00000030 50%, #00000014 54%, #0000); pointer-events:none; }
@@ -31,12 +31,13 @@ footer { text-align:center; color:var(--slab); padding:56px 0 24px; font-size:15
 #jos { position:fixed; left:0; right:0; bottom:0; z-index:5; display:flex; justify-content:center; align-items:center; gap:12px; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); background:#f5f1eaf2; border-top:1px solid var(--linie); } #cate { color:var(--slab); font-size:15px; }
 /* ca un album: o singură deschidere pe ecran */
 .carte #album { width:min(1240px, 100vw - 24px, (100vh - 330px) * var(--raport)); min-width:min(100vw - 24px, 560px); position:relative; } .carte .d { display:none; } .carte .d.acum { display:block; } .carte #rasfoit { display:flex; } .carte .d .poza { touch-action:pan-y; }
-.foaie { position:absolute; top:0; width:50%; transform-style:preserve-3d; z-index:3; pointer-events:none; transition:transform .7s cubic-bezier(.45,.05,.35,1); }
-.foaie i { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; background-color:#fff; background-size:200% 100%; } .foaie i + i { transform:rotateY(180deg); }
-.acoper { position:absolute; top:0; width:50%; background-size:200% 100%; background-color:#fff; z-index:2; pointer-events:none; }
 dialog { border:0; border-radius:16px; padding:28px; width:min(440px, 100vw - 32px); background:var(--hartie); color:var(--text); box-shadow:0 30px 80px -20px #00000080; } dialog::backdrop { background:#171512a0; } dialog h2 { font:400 28px/1.15 var(--serif); margin:0 0 10px; } dialog p { margin:0; } .act { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:24px; }
 #mare { position:fixed; inset:0; z-index:10; background:#171512; } #maredoc { position:absolute; inset:0; overflow:auto; display:flex; } #mare img { margin:auto; flex:none; max-width:100vw; max-height:100vh; background:#fff; } #mare button { position:fixed; right:12px; top:calc(12px + env(safe-area-inset-top)); width:48px; height:48px; border-radius:50%; background:#fffdf9; font-size:28px; }
 @media (orientation:portrait) and (max-width:800px) { #mare img { max-width:none; max-height:none; height:min(72vh, 105vw); } }
 @media (max-width:560px) { header { padding-top:32px; } .d { margin-bottom:44px; } #cate { display:none; } #jos button { flex:1; padding:0 8px; font-size:15px; } }
-@media (prefers-reduced-motion:reduce) { .foaie { transition:none; } }
 @media (min-width:801px) { main { display:flex; flex-direction:column; } .carte #rasfoit { order:-1; margin:-8px 0 16px; } .carte #rasfoit button { width:46px; height:46px; min-height:0; font-size:28px; } }
+/* răsfoitul 3D (carte.js, același ca în aplicația de machetat) */
+.c3{position:absolute;z-index:3;pointer-events:none;perspective-origin:50% 42%}.c3 canvas{display:block}.c3j{position:absolute;top:0;left:0;width:50%;height:100%;overflow:hidden}.c3j.c3d{left:50%}
+.c3f{position:absolute;top:0;transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}.c3p{position:absolute;top:0;left:0;height:100%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}.c3s{transform:rotateY(180deg)}.c3n{position:absolute;inset:0;}
+.c3u{position:absolute;top:0;bottom:0;opacity:0}.c3d .c3u{left:0;background:linear-gradient(90deg,#000c,#0006 60%,#0000)}.c3j:not(.c3d) .c3u{right:0;background:linear-gradient(270deg,#000c,#0006 60%,#0000)}.c3trage,.c3trage *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+body { overflow-x:clip; } .poza { user-select:none; -webkit-user-select:none; } .carte .poza { cursor:grab; }

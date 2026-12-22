@@ -1,6 +1,6 @@
 (function () {
   var D = JSON.parse(document.getElementById("date").textContent), $ = function (s) { return document.querySelector(s); };
-  var Q = "?k=" + encodeURIComponent(D.k), N = D.deschideri.length, CIORNA = "album-" + D.slug, acum = 0, intoarce = false;
+  var Q = "?k=" + encodeURIComponent(D.k), N = D.deschideri.length, CIORNA = "album-" + D.slug, acum = 0;
   var el = function (t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   var cate = function (n) { return n === 1 ? "o observație" : n + (n % 100 >= 20 || (n > 99 && n % 100 === 0) ? " de observații" : " observații"); };
   var ziua = function (iso) { return new Date(iso).toLocaleString("ro-RO", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); };
@@ -26,7 +26,7 @@
     w.onclick = function () { t.hidden = false; w.hidden = true; t.focus(); };
     t.oninput = function () { c.obs[d.id] = t.value; tine(); bara(); };
     t.onblur = function () { if (!t.value.trim()) { t.hidden = true; w.hidden = false; } };
-    b.onclick = function () { if (!tras) mare(d, i); };
+    b.onclick = function () { if (!carte.tras()) mare(d, i); };
     b.append(g); r.append(s, w); a.append(b, r, t, sp); A.append(a); d.el = a; d.t = t; d.w = w; d.sp = sp;
   });
   var G = $("#general"); G.value = c.general; G.oninput = function () { c.general = G.value; tine(); bara(); };
@@ -70,28 +70,20 @@
 
   // ---------- răsfoit ----------
   function mod(m) {
+    carte.termina();
     document.body.classList.toggle("carte", m === "carte"); document.querySelectorAll("[data-mod]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.mod === m); });
     try { localStorage.setItem("album-mod", m); } catch (e) { } arata();
   }
   function arata() { D.deschideri.forEach(function (d, i) { d.el.classList.toggle("acum", i === acum); if (Math.abs(i - acum) < 3 && document.body.classList.contains("carte")) d.el.querySelector("img").loading = "eager"; }); $("#unde").textContent = acum + 1 + " din " + N; $("#inapoi").disabled = !acum; $("#inainte").disabled = acum === N - 1; }
-  function mergi(p) {
-    var z = acum + p; if (z < 0 || z >= N || intoarce) return;
-    var a = D.deschideri[acum].el.querySelector("img"), b = D.deschideri[z].el.querySelector("img"), h = D.deschideri[acum].el.querySelector(".poza").offsetHeight;
-    if (matchMedia("(prefers-reduced-motion:reduce)").matches || !a.complete || !b.complete || !b.naturalWidth) { acum = z; return arata(); }
-    // foaia care se întoarce: pe față jumătatea de acum, pe spate jumătatea următoarei; sub ea rămâne cealaltă jumătate veche
-    var f = el("div", "foaie"), x = el("i"), y = el("i"), k = el("div", "acoper"), im = function (g) { return 'url("' + g.currentSrc + '")'; }, st = "0% 0", dr = "100% 0"; intoarce = true;
-    f.style.height = k.style.height = h + "px"; x.style.backgroundImage = k.style.backgroundImage = im(a); y.style.backgroundImage = im(b);
-    if (p > 0) { f.style.left = "50%"; f.style.transformOrigin = "0 50%"; x.style.backgroundPosition = dr; y.style.backgroundPosition = st; k.style.left = 0; k.style.backgroundPosition = st; }
-    else { f.style.left = 0; f.style.transformOrigin = "100% 50%"; x.style.backgroundPosition = st; y.style.backgroundPosition = dr; k.style.left = "50%"; k.style.backgroundPosition = dr; }
-    f.append(x, y); A.append(k, f); acum = z; arata(); f.offsetWidth; f.style.transform = "rotateY(" + (p > 0 ? -180 : 180) + "deg)";
-    setTimeout(function () { f.remove(); k.remove(); intoarce = false; }, 730);
-  }
+  // foaia 3D (carte.js) e aceeași ca în aplicația de machetat
+  var carte = Carte({
+    loc: A, n: function () { return N; }, acum: function () { return acum; }, cutie: function () { return D.deschideri[acum].el.querySelector(".poza"); },
+    img: function (i) { var g = D.deschideri[i].el.querySelector("img"); return g.complete && g.naturalWidth ? g : null; },
+    gata: function (i) { acum = i; arata(); }, prinde: function (e) { return document.body.classList.contains("carte") && !!e.target.closest(".poza"); }
+  });
+  var mergi = carte.mergi; addEventListener("resize", function () { carte.termina(); });
   document.querySelectorAll("[data-mod]").forEach(function (b) { b.onclick = function () { mod(b.dataset.mod); }; });
   $("#inapoi").onclick = function () { mergi(-1); }; $("#inainte").onclick = function () { mergi(1); };
-  var x0 = null, y0 = 0, tras = false;
-  A.addEventListener("pointerdown", function (e) { tras = false; x0 = document.body.classList.contains("carte") && e.target.closest(".poza") ? e.clientX : null; y0 = e.clientY; });
-  addEventListener("pointerup", function (e) { if (x0 === null) return; var d = e.clientX - x0; x0 = null; if (Math.abs(d) > 40 && Math.abs(d) > Math.abs(e.clientY - y0)) { tras = true; mergi(d < 0 ? 1 : -1); setTimeout(function () { tras = false; }, 50); } });
-  addEventListener("pointercancel", function () { x0 = null; });
   addEventListener("keydown", function (e) {
     if (!$("#mare").hidden) { if (e.key === "Escape") inchide(); return; }
     if (/TEXTAREA/.test(e.target.tagName) || $("#intreb").open || !document.body.classList.contains("carte")) return;
