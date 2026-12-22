@@ -30,7 +30,7 @@
     w.onclick = function () { t.hidden = false; w.hidden = true; t.focus(); };
     t.oninput = function () { c.obs[d.id] = t.value; tine(); bara(); };
     t.onblur = function () { if (!t.value.trim()) { t.hidden = true; w.hidden = false; } };
-    b.onclick = function () { if (!carte.tras()) mare(d); };
+    b.onclick = function () { if (!carte.tras()) mare(i); };
     b.append(d.cop ? p : g); r.append(s); a.append(b, r); if (d.id) { r.append(w); a.append(t, sp); d.t = t; d.w = w; d.sp = sp; } A.append(a); d.el = a; d.img = g;
   });
   var G = $("#general"); G.value = c.general; G.oninput = function () { c.general = G.value; tine(); bara(); };
@@ -73,12 +73,12 @@
   };
 
   // ---------- răsfoit ----------
-  function mod(m) {
+  function mod(m, tine) {
     carte.termina();
     document.body.classList.toggle("carte", m === "carte"); document.querySelectorAll("[data-mod]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.mod === m); });
-    try { localStorage.setItem("album-mod", m); } catch (e) { } arata(); carte.asaza();
+    if (tine !== false) try { localStorage.setItem("album-mod", m); } catch (e) { } arata(); carte.asaza();
   }
-  function arata() { T.forEach(function (d, i) { d.el.classList.toggle("acum", i === acum); if (Math.abs(i - acum) < 3 && document.body.classList.contains("carte")) d.img.loading = "eager"; }); $("#unde").textContent = T[acum].cop ? "Coperta" : D.deschideri.indexOf(T[acum]) + 1 + " din " + N; $("#inapoi").disabled = !acum; $("#inainte").disabled = acum === T.length - 1; }
+  function arata() { T.forEach(function (d, i) { d.el.classList.toggle("acum", i === acum); if (Math.abs(i - acum) < 3 && document.body.classList.contains("carte")) d.img.loading = "eager"; }); $("#unde").textContent = T[acum].cop ? "Coperta" : D.deschideri.indexOf(T[acum]) + 1 + " din " + N; $("#inapoi").disabled = !acum; $("#inainte").disabled = acum === T.length - 1; $("#mareinapoi").disabled = !acum; $("#mareinainte").disabled = acum === T.length - 1; }
   // foaia 3D (carte.js) e aceeași ca în aplicația de machetat
   var carte = Carte({
     loc: A, n: function () { return T.length; }, acum: function () { return acum; }, cutie: function () { return T[acum].el.querySelector(".poza"); },
@@ -92,15 +92,30 @@
   document.querySelectorAll("[data-mod]").forEach(function (b) { b.onclick = function () { mod(b.dataset.mod); }; });
   $("#inapoi").onclick = function () { mergi(-1); }; $("#inainte").onclick = function () { mergi(1); };
   addEventListener("keydown", function (e) {
-    if (!$("#mare").hidden) { if (e.key === "Escape") inchide(); return; }
+    if (!$("#mare").hidden) { if (e.key === "Escape") inchide(); else if (e.key === "ArrowRight") altaMare(1); else if (e.key === "ArrowLeft") altaMare(-1); return; }
+    if (e.key === "Escape" && eMare()) return mareDesk(false);
     if (/TEXTAREA/.test(e.target.tagName) || $("#intreb").open || !document.body.classList.contains("carte")) return;
     if (e.key === "ArrowRight") mergi(1); else if (e.key === "ArrowLeft") mergi(-1);
   });
-  // ---------- poza mare: pe telefon se trage în lateral ----------
-  var inainteMare = null;
-  function mare(d) { var g = $("#mare img"), L = $("#maredoc"); inainteMare = document.activeElement; g.src = poza(d); g.alt = numele(d); $("#mare").hidden = false; document.body.style.overflow = "hidden"; L.scrollLeft = 0; $("#mare button").focus(); }
-  function inchide() { $("#mare").hidden = true; document.body.style.overflow = ""; if (inainteMare) inainteMare.focus({ preventScroll: true }); }
+  // ---------- albumul mare ----------
+  // Pe ecran lat e chiar albumul, pe tot ecranul, și foaia se întoarce la fel. Pe telefonul ținut în picioare e poza mare, trasă în lateral, cu săgeți.
+  var dinLista = false, jos = null, inainteMare = null, inPicioare = matchMedia("(orientation:portrait) and (max-width:800px)");
+  function eMare() { return document.body.classList.contains("mare"); }
+  function mareDesk(da) {
+    if (da === eMare()) return; if (da) { dinLista = !document.body.classList.contains("carte"); inainteMare = scrollY; }
+    document.body.classList.toggle("mare", da); mod(da || !dinLista ? "carte" : "lista", false); if (dinLista && !da) T[acum].el.scrollIntoView({ block: "center" }); else scrollTo(0, da ? 0 : inainteMare);
+  }
+  function mare(i) {
+    acum = i; if (!inPicioare.matches) { mareDesk(!eMare()); return; }
+    arata(); inainteMare = document.activeElement; $("#mare").hidden = false; document.body.style.overflow = "hidden"; pozaMare(); $("#mare button").focus();
+  }
+  function pozaMare() { var g = $("#mare img"); g.src = poza(T[acum]); g.alt = numele(T[acum]); $("#maredoc").scrollLeft = 0; }
+  function altaMare(p) { if (!T[acum + p]) return; acum += p; arata(); pozaMare(); }
+  function inchide() { $("#mare").hidden = true; document.body.style.overflow = ""; if (!document.body.classList.contains("carte")) T[acum].el.scrollIntoView({ block: "center" }); if (inainteMare && inainteMare.focus) inainteMare.focus({ preventScroll: true }); }
   $("#mare button").onclick = inchide; $("#mare").onclick = function (e) { if (e.target.id === "maredoc") inchide(); };
+  $("#mareinapoi").onclick = function () { altaMare(-1); }; $("#mareinainte").onclick = function () { altaMare(1); }; $("#micsoreaza").onclick = function () { mareDesk(false); };
+  document.addEventListener("pointerdown", function (e) { jos = e.target; }); document.addEventListener("click", function (e) { if (eMare() && e.target === jos && !e.target.closest(".poza, button, dialog")) mareDesk(false); }); // clic pe lângă album
+  inPicioare.addEventListener("change", function () { if (inPicioare.matches) mareDesk(false); else if (!$("#mare").hidden) inchide(); });
 
   var m0 = "lista"; try { m0 = localStorage.getItem("album-mod") || "lista"; } catch (e) { } mod(m0); stare();
 })();
