@@ -71,6 +71,8 @@
   .pm-filmari video { border-radius:12px; }
   .pm-filtru-b { background:var(--hartie, #f7f9f5)!important; box-shadow:0 1px 0 rgba(0,0,0,.06); }
   .pm-filtru-b[aria-pressed=true] { border-color:var(--visiniu)!important; color:var(--visiniu)!important; }
+  .mers { color:inherit!important; font-weight:600; font-variant-numeric:tabular-nums; }
+  .buton[aria-disabled] { opacity:.55; cursor:default; }
   .nota { color:var(--slab); font-size:14px; line-height:1.45; max-width:26em; margin:16px auto 0; }
   footer { text-align:center; margin-top:72px; padding:40px 0 56px; border-top:1px solid var(--linie); color:var(--slab); font-size:15px; }
   footer strong { color:var(--text); font-weight:600; }
@@ -93,9 +95,10 @@
       </p>
       <% if (invitati || g.mesaje.length) { %>
       <div class="tot">
-        <a class="buton" href="/m/<%= event.slug %>/tot.zip<%= q %>" download><%= T("miriButonTot") %> (<%= marimeTot %>)</a>
+        <a class="buton" href="/m/<%= event.slug %>/tot.zip<%= q %>" data-tot="/m/<%= event.slug %>/tot.zip<%= q %>" download><%= T("miriButonTot") %> (<%= marimeTot %>)</a>
         <a href="/m/<%= event.slug %>/mesaje.pdf<%= q %>" download><%= T("miriButonPdf") %></a>
       </div>
+      <p class="nota mers" id="mers" role="status" hidden></p>
       <p class="nota"><%= T("miriNota") %></p>
       <% } %>
     </div>
@@ -137,5 +140,6 @@
 </footer>
 
 <script src="/bloc.js" async></script>
+<script src="/descarca.js" defer></script>
 </body>
 </html>

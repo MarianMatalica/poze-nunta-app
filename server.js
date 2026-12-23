@@ -1019,14 +1019,43 @@ app.get("/m/:slug/mesaje.pdf", async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Disposition", `attachment; filename="${numeFisier(event, "mesaje.pdf")}"`);
     res.send(buf);
-    numaraDescarcare(event.slug, "pdf");
+    if (!req.query.arhiva) numaraDescarcare(event.slug, "pdf");
   } catch (err) {
     console.error("Mesaje pdf:", err);
     res.status(500).send("Nu am putut pregăti mesajele.");
   }
 });
 
-// Arhiva se face din mers: fisierele trec prin server unul cate unul, fara
+// fiecare invitat are folderul lui, cu pozele si filmarile lui; cei fara nume stau in „Fara nume”
+const dosarInvitat = (x) => (x.de === "Fără nume" ? "Fara nume" : x.de).replace(/[\\/:*?"<>|]/g, "").trim() || "Fara nume";
+
+// Ce intra in arhiva, pentru varianta facuta in browser (public/arhiva-sw.js), care ia fisierele direct de pe Digi.
+app.get("/m/:slug/lista.json", async (req, res) => {
+  try {
+    const event = await evenimentCuCheie(req, res);
+    if (!event) return;
+    const g = await galerie(event), baza = `/m/${event.slug}`, k = `?k=${encodeURIComponent(event.cheieMiri)}`;
+    const L = (tip, lista) => lista.map((x) => ({ u: `${baza}/${tip}/${encodeURIComponent(x.n)}${k}`, nume: `${dosarInvitat(x)}/${x.n}`, t: x.t, m: x.m, digi: true }));
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ nume: numeFisier(event, "de-la-invitati.zip"), fisiere: [{ u: `${baza}/mesaje.pdf${k}&arhiva=1`, nume: "Mesaje.pdf", t: 0, m: 0 }, ...L("foto", g.foto), ...L("video", g.video)] });
+  } catch (err) {
+    console.error("Lista arhivei:", err);
+    res.status(500).json({ ok: false });
+  }
+});
+app.post("/m/:slug/descarcat", async (req, res) => {
+  try {
+    const event = await evenimentCuCheie(req, res);
+    if (!event) return;
+    if (!["incepute", "tot"].includes(req.query.fel)) return res.status(400).end();
+    await numaraDescarcare(event.slug, req.query.fel);
+    res.status(204).end();
+  } catch (err) {
+    res.status(500).end();
+  }
+});
+
+// Arhiva prin server, pentru browserele care nu o pot face singure (iPhone, Safari). Se face din mers: fisierele trec prin server unul cate unul, fara
 // compresie (pozele si filmarile sunt deja comprimate), deci descarcarea incepe imediat.
 app.get("/m/:slug/tot.zip", async (req, res) => {
   let event;
@@ -1063,8 +1092,6 @@ app.get("/m/:slug/tot.zip", async (req, res) => {
     archive.append(await pdfPentru(event), { name: "Mesaje.pdf" });
     await once(archive, "entry");
     const lipsa = [];
-    // fiecare invitat are folderul lui, cu pozele si filmarile lui; cei fara nume stau in „Fara nume”
-    const dosarInvitat = (x) => (x.de === "Fără nume" ? "Fara nume" : x.de).replace(/[\\/:*?"<>|]/g, "").trim() || "Fara nume";
     const pune = async (folder, lista) => {
       for (const x of lista) {
         if (oprit) return;
