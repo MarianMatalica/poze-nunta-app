@@ -12,6 +12,7 @@
         <td class="cuplu">
           <% if (a.versiune) { %><a href="<%= a.link %>" target="_blank" rel="noopener"><%= a.nume %></a>
           <span class="linkul"><%= a.link %></span><% } else { %><%= a.nume %><% } %>
+          <% if (a.om) { %><span class="slab">Făcut de <%= a.om %></span><% } %>
         </td>
         <td data-l="Trimis"><% if (a.versiune) { %>Varianta <%= a.versiune %>, <%= zi(a.trimisLa) %><% } else { %>Trimitere neterminată<% } %></td>
         <td data-l="Răspunsul lor"><%= a.aprobat ? "Aprobat pe " + zi(a.aprobat.la) : a.observatii ? (a.observatii === 1 ? "Au trimis observații" : "Au trimis observații de " + a.observatii + " ori") : a.versiune ? "Încă nimic" : "" %><% if (a.extra) { %><br /><strong><%= a.extra %></strong><% } %><% if (a.tipar) { %><br />La tipar din <%= zi(a.tipar) %><% } %></td>
@@ -31,7 +32,7 @@
     <thead><tr><th>Mirii</th><th>Urcat</th><th>Fișierele</th><th></th></tr></thead>
     <tbody><% fisiere.forEach((a) => { const z = a.zip; %>
       <tr>
-        <td class="cuplu"><% if (z) { %><a href="<%= a.link %>" target="_blank" rel="noopener"><%= a.nume %></a><span class="linkul"><%= a.link %></span><% } else { %><%= a.nume %><% } %></td>
+        <td class="cuplu"><% if (z) { %><a href="<%= a.link %>" target="_blank" rel="noopener"><%= a.nume %></a><span class="linkul"><%= a.link %></span><% } else { %><%= a.nume %><% } %><% if (a.om) { %> <span class="slab">Făcut de <%= a.om %></span><% } %></td>
         <td data-l="Urcat"><% if (z) { %>Varianta <%= z.v %>, <%= zi(z.la) %><% } else { %>Urcare neterminată<% } %></td>
         <td data-l="Fișierele"><% if (z) { %><%= z.deschideri === 1 ? "O deschidere" : z.deschideri + (z.deschideri % 100 >= 20 || z.deschideri % 100 === 0 ? " de" : "") + " deschideri" %><%= z.coperta ? " și coperta" : ", fără copertă" %>, <%= Math.max(1, Math.round(z.marime / 1e6)) %> MB<% } %></td>
         <td class="fac">
@@ -45,7 +46,7 @@
 <section class="bloc">
   <h2>Cheia pentru aplicația de albume</h2>
   <% if (cheie) { %>
-  <p>O scrii o singură dată în aplicație, când apeși „Trimite mirilor”. Nu o da nimănui: cu ea se pot pune și șterge albume.</p>
+  <p>Îți trebuie doar pentru albumele trimise înainte să existe folderele pe nume. O scrii o singură dată în aplicație. Nu o da nimănui: cu ea se pot pune și șterge albume.</p>
   <p><input type="text" readonly value="<%= cheie %>" onclick="this.select()" style="width:100%;max-width:420px" aria-label="Cheia" /></p>
   <% } else { %><p>Pe server lipsește ADMIN_PASSWORD, așa că aplicația nu poate trimite albume.</p><% } %>
 </section>
