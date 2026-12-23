@@ -67,7 +67,7 @@ function dataDos(t) {
 }
 async function* zip(L, st, a, spune) {
   const cuprins = [], enc = new TextEncoder(), lipsa = [], INAINTE = 3;
-  let off = 0;
+  let off = 0, laRand = 0; // laRand = cate fisiere la rand nu le-a dat Digi, desi exista
   // urmatoarele fisiere se deschid din timp, ca sa nu se astepte dupa fiecare link
   const incepe = (x) => { x.r ||= deschide(x.u, a.signal); x.r.catch(() => {}); return x.r; };
   async function* pune(nume, t, sursa) {
@@ -87,9 +87,14 @@ async function* zip(L, st, a, spune) {
     for (let j = i; j < Math.min(L.length, i + INAINTE); j++) incepe(L[j]);
     const x = L[i];
     let r = null;
-    try { r = await incepe(x); } catch (e) { if (!(e instanceof Lipsa)) throw e; }
+    try { r = await incepe(x); } catch (e) { if (!(e instanceof Lipsa)) throw e; if (e.message !== "404" && ++laRand >= 3) throw e; }
+    if (r) laRand = 0;
     if (r) yield* pune(x.nume, x.t, bucati(x.u, r, x.m, a.signal));
-    else { lipsa.push(x.nume); st.lipsa++; }
+    else {
+      lipsa.push(x.nume); st.lipsa++;
+      // cateva fisiere lipsa se trec in lista; daca lipsesc multe, nu merge Digi si nu dam o arhiva goala
+      if (lipsa.length > Math.max(2, L.length / 10) || lipsa.length === L.filter((y) => y.digi).length) throw new Error("lipsesc prea multe");
+    }
     x.r = null;
     st.facute++;
   }

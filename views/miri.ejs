@@ -98,7 +98,7 @@
         <a class="buton" href="/m/<%= event.slug %>/tot.zip<%= q %>" data-tot="/m/<%= event.slug %>/tot.zip<%= q %>" download><%= T("miriButonTot") %> (<%= marimeTot %>)</a>
         <a href="/m/<%= event.slug %>/mesaje.pdf<%= q %>" download><%= T("miriButonPdf") %></a>
       </div>
-      <p class="nota mers" id="mers" role="status" hidden></p>
+      <p class="nota mers" id="mers" role="status" data-fotograf="<%= settings.fotograf %>" hidden></p>
       <p class="nota"><%= T("miriNota") %></p>
       <% } %>
     </div>

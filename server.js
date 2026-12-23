@@ -910,20 +910,9 @@ async function miniatura(event, name) {
   return p;
 }
 
-// Trimite fisierul prin server cu "attachment", ca telefonul sa-l salveze, nu doar sa-l deschida.
-async function trimiteDeDescarcat(res, cale, name) {
-  const r = await fetch(await digi.fileLink(cale));
-  if (!r.ok || !r.body) throw new Error(`Digi a raspuns ${r.status}`);
-  res.setHeader("Content-Type", r.headers.get("content-type") || "application/octet-stream");
-  const lung = r.headers.get("content-length");
-  if (lung) res.setHeader("Content-Length", lung);
-  res.setHeader("Cache-Control", "no-store");
-  const ascii = name.normalize("NFD").replace(/[^\x20-\x7e]/g, "").replace(/["\\]/g, "") || "fisier";
-  res.setHeader("Content-Disposition", `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`);
-  const flux = require("stream").Readable.fromWeb(r.body);
-  res.on("close", () => flux.destroy());
-  flux.pipe(res);
-}
+// Pozele si filmarile nu trec niciodata prin server: orice cerere pentru un fisier primeste linkul de pe Digi.
+// 404 = fisierul nu mai exista; 502 = Digi nu raspunde (atunci descarcarea mai incearca si, daca nu merge, ma anunta).
+const codDigi = (err) => (/\(404\)/.test(err.message) ? 404 : 502);
 
 app.get("/m/:slug/foto/:name", async (req, res) => {
   cors(res);
@@ -942,12 +931,11 @@ app.get("/m/:slug/foto/:name", async (req, res) => {
         // daca nu se poate micsora (ex. HEIC), trimitem originalul
       }
     }
-    if (req.query.descarca) return await trimiteDeDescarcat(res, `${digi.eventFolders(event).foto}/${name}`, name);
     res.setHeader("Cache-Control", "no-store");
     res.redirect(302, await digi.fileLink(`${digi.eventFolders(event).foto}/${name}`));
   } catch (err) {
     console.error("Poza miri:", err.message);
-    res.status(404).end();
+    res.status(codDigi(err)).end();
   }
 });
 
@@ -957,12 +945,11 @@ app.get("/m/:slug/video/:name", async (req, res) => {
     const event = await eventPublic(req.params.slug);
     const name = req.params.name;
     if (!cheieBuna(event, req.query.k) || !numeBun(name)) return res.status(404).end();
-    if (req.query.descarca) return await trimiteDeDescarcat(res, `${digi.eventFolders(event).video}/${name}`, name);
     res.setHeader("Cache-Control", "no-store");
     res.redirect(302, await digi.fileLink(`${digi.eventFolders(event).video}/${name}`));
   } catch (err) {
     console.error("Video miri:", err.message);
-    res.status(404).end();
+    res.status(codDigi(err)).end();
   }
 });
 
@@ -991,9 +978,6 @@ app.get("/m/:slug/mesaje.txt", async (req, res) => {
 
 // ---------- descarcare: PDF cu mesajele si arhiva cu tot ----------
 const { pdfMesaje } = require("./lib/pdfMesaje");
-const archiver = require("archiver");
-const { Readable } = require("stream");
-const { once } = require("events");
 
 function numeFisier(event, coada) {
   const curat = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -1055,68 +1039,61 @@ app.post("/m/:slug/descarcat", async (req, res) => {
   }
 });
 
-// Arhiva prin server, pentru browserele care nu o pot face singure (iPhone, Safari). Se face din mers: fisierele trec prin server unul cate unul, fara
-// compresie (pozele si filmarile sunt deja comprimate), deci descarcarea incepe imediat.
+// Arhiva se face doar in browserul mirilor. Cine ajunge aici (browser vechi, fara JavaScript) se intoarce pe pagina, cu explicatia.
 app.get("/m/:slug/tot.zip", async (req, res) => {
-  let event;
   try {
-    event = await evenimentCuCheie(req, res);
-    if (!event) return;
+    const event = await evenimentCuCheie(req, res);
+    if (event) res.redirect(302, `/miri/${event.slug}?k=${encodeURIComponent(event.cheieMiri)}&altfel=1`);
   } catch (err) {
-    return res.status(500).send("A apărut o eroare. Încearcă din nou în câteva minute.");
+    res.status(500).send("A apărut o eroare. Încearcă din nou în câteva minute.");
   }
-  const g = await galerie(event);
-  const f = digi.eventFolders(event);
-  const archive = archiver("zip", { store: true });
-  let oprit = false;
-  req.on("close", () => {
-    if (!res.writableEnded) {
-      oprit = true;
-      archive.abort();
-    }
+});
+
+// Descarcarea nu a mers nici a doua oara: primesc un e-mail cu linkul de pe Digi, gata de dat mirilor. Cel mult unul pe zi de nunta.
+const { trimiteMail, html: curatHtml, curatMail } = require("./lib/termene");
+const { ANUNT_URL } = require("./lib/albume");
+const anunturi = new Map(); // slug -> promisiunea e-mailului in lucru
+function aparat(ua) {
+  const tel = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "dispozitiv necunoscut";
+  const nav = /Instagram/.test(ua) ? "Instagram" : /FBAN|FBAV/.test(ua) ? "Facebook" : /Edg/.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "browser necunoscut";
+  return `${tel}, ${nav}`;
+}
+async function anuntaDescarcarea(event, ce, ua) {
+  const catre = curatMail(process.env.SUGESTII_CATRE);
+  if (!catre) throw new Error("lipseste SUGESTII_CATRE");
+  const g = await galerie(event).catch(() => null), f = digi.eventFolders(event);
+  const linkuri = [], fara = [];
+  for (const [nume, folder, are] of [["Poze", f.foto, !g || g.foto.length], ["Filmări", f.video, g && g.video.length]]) {
+    if (!are) continue;
+    try { linkuri.push([nume, await digi.linkFolder(folder)]); } catch (e) { console.error("Link Digi:", e.message); fara.push([nume, folder]); }
+  }
+  const miri = `${event.mireasa} și ${event.mire}`, data = /^\d{4}-\d{2}-\d{2}$/.test(event.data || "") ? event.data.split("-").reverse().join(".") : "";
+  const inceput = `${miri}${data ? ` (${data})` : ""} au încercat să descarce ${ce === "fisier" ? "o poză sau o filmare" : "arhiva cu tot"} și nu a mers. Foloseau: ${aparat(ua)}.`;
+  const deTrimis = linkuri.length ? `De aici puteți descărca tot ce v-au trimis invitații:\n${linkuri.map(([n, l]) => `${n}: ${l}`).join("\n")}` : "";
+  const manual = fara.length ? `Digi nu m-a lăsat să fac linkul pentru ${fara.map(([n]) => n.toLowerCase()).join(" și ")}. Îl faci tu în Digi Storage, la ${fara.map(([, d]) => d).join(" și ")}.` : "";
+  const nota = "Oricine are linkul poate vedea folderul. Pagina le-a spus mirilor că le trimiți tu un link.";
+  await trimiteMail(ANUNT_URL, {
+    catre, subiect: `Nu merge descărcarea la ${miri}`,
+    text: [inceput, deTrimis && `Le poți trimite asta:\n\n${deTrimis}`, manual, nota].filter(Boolean).join("\n\n"),
+    html: `<div style="font:16px/1.55 -apple-system,Segoe UI,Arial,sans-serif;color:#23272c;max-width:560px"><p>${curatHtml(inceput)}</p>${deTrimis ? `<p>Le poți trimite asta:</p><p style="white-space:pre-wrap;margin:18px 0;padding:16px 18px;border:1px solid #d5dbe0;border-radius:14px">${curatHtml(deTrimis)}</p>` : ""}${manual ? `<p>${curatHtml(manual)}</p>` : ""}<p style="color:#66707a;font-size:14px">${curatHtml(nota)}</p></div>`,
   });
-  archive.on("warning", (e) => console.error("Arhiva:", e.message));
-  archive.on("error", (e) => {
-    console.error("Arhiva:", e.message);
-    res.destroy(e);
-  });
-  res.setHeader("Content-Type", "application/zip");
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Content-Disposition", `attachment; filename="${numeFisier(event, "de-la-invitati.zip")}"`);
-  archive.pipe(res);
-  numaraDescarcare(event.slug, "incepute");
-  res.on("finish", () => {
-    if (!oprit) numaraDescarcare(event.slug, "tot");
-  });
+}
+app.post("/m/:slug/nu-merge", async (req, res) => {
   try {
-    archive.append(await pdfPentru(event), { name: "Mesaje.pdf" });
-    await once(archive, "entry");
-    const lipsa = [];
-    const pune = async (folder, lista) => {
-      for (const x of lista) {
-        if (oprit) return;
-        const nume = `${dosarInvitat(x)}/${x.n}`;
-        try {
-          const r = await fetch(await digi.fileLink(`${folder}/${x.n}`));
-          if (!r.ok || !r.body) throw new Error(String(r.status));
-          archive.append(Readable.fromWeb(r.body), { name: nume, date: x.t ? new Date(x.t) : undefined });
-          await once(archive, "entry");
-        } catch (e) {
-          console.error("Arhiva, fisier:", x.n, e.message);
-          lipsa.push(nume);
-        }
+    const event = await evenimentCuCheie(req, res);
+    if (!event) return;
+    if (!(Date.now() - Date.parse(event.anuntDescarcare || 0) < 24 * 3600 * 1000)) {
+      if (!anunturi.has(event.slug)) {
+        anunturi.set(event.slug, anuntaDescarcarea(event, req.query.ce, String(req.headers["user-agent"] || ""))
+          .then(() => digi.updateEvent(event.slug, { anuntDescarcare: new Date().toISOString() }).catch((e) => console.error("Anunt descarcare:", e.message)))
+          .finally(() => anunturi.delete(event.slug)));
       }
-    };
-    await pune(f.foto, g.foto);
-    await pune(f.video, g.video);
-    if (lipsa.length && !oprit) {
-      archive.append(`Aceste fișiere nu au putut fi puse în arhivă. Le găsiți pe pagina voastră:\n\n${lipsa.join("\n")}\n`, { name: "Lipsesc.txt" });
+      await anunturi.get(event.slug);
     }
-    if (!oprit) await archive.finalize();
+    res.json({ ok: true });
   } catch (err) {
-    console.error("Arhiva:", err);
-    if (!oprit) archive.abort();
-    res.destroy();
+    console.error("Anunt descarcare:", err.message);
+    res.status(502).json({ ok: false });
   }
 });
 

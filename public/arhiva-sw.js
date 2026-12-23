@@ -1,5 +1,5 @@
 // Descarcarea de pe pagina mirilor, facuta in browserul lor: fisierele vin direct de pe Digi, nu prin server.
-// Prinde doar /m/<nunta>/tot.zip si linkurile cu descarca=1. Daca Digi nu se poate citi din browser, cererea merge la server, ca inainte.
+// Prinde doar /m/<nunta>/tot.zip si linkurile cu descarca=1. Nimic nu trece prin server: daca nu merge, pagina afla si anunta (descarca.js).
 importScripts("/arhiva-zip.js");
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (ev) => ev.waitUntil(self.clients.claim()));
@@ -11,9 +11,9 @@ self.addEventListener("message", (ev) => {
 });
 self.addEventListener("fetch", (ev) => {
   const u = new URL(ev.request.url);
-  if (ev.request.method !== "GET" || u.origin !== self.location.origin || u.searchParams.get("server")) return;
-  if (/^\/m\/[^/]+\/tot\.zip$/.test(u.pathname)) ev.respondWith(arhiva(u, ev.request));
-  else if (/^\/m\/[^/]+\/(foto|video)\/[^/]+$/.test(u.pathname) && u.searchParams.get("descarca")) ev.respondWith(unFisier(u, ev.request));
+  if (ev.request.method !== "GET" || u.origin !== self.location.origin ) return;
+  if (/^\/m\/[^/]+\/tot\.zip$/.test(u.pathname)) ev.respondWith(arhiva(u));
+  else if (/^\/m\/[^/]+\/(foto|video)\/[^/]+$/.test(u.pathname) && u.searchParams.get("descarca")) ev.respondWith(unFisier(u));
 });
 
 const dispozitie = (nume) => {
@@ -30,29 +30,32 @@ function flux(gen, opreste) {
 }
 
 // Un singur fisier: raspunsul de la Digi trece neatins, doar cu alt antet, asa ca descarcarea continua si daca pagina se inchide.
-async function unFisier(u, cerere) {
+async function unFisier(u) {
   let r;
-  try { r = await deschide(`${u.pathname}?k=${encodeURIComponent(u.searchParams.get("k") || "")}`, new AbortController().signal); } catch (e) { return fetch(cerere); }
+  try { r = await deschide(`${u.pathname}?k=${encodeURIComponent(u.searchParams.get("k") || "")}`, new AbortController().signal); } catch (e) {
+    for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage({ nuMerge: "fisier", id: u.searchParams.get("id") });
+    return new Response(null, { status: 204 });
+  }
   const lung = r.headers.get("content-length"), H = { "Content-Type": r.headers.get("content-type") || "application/octet-stream", "Content-Disposition": dispozitie(decodeURIComponent(u.pathname.split("/").pop())), "Cache-Control": "no-store" };
   if (lung) H["Content-Length"] = lung;
   return new Response(r.body, { headers: H });
 }
 
-async function arhiva(u, cerere) {
+async function arhiva(u) {
   const a = new AbortController(), baza = u.pathname.replace(/tot\.zip$/, ""), k = `?k=${encodeURIComponent(u.searchParams.get("k") || "")}`, id = u.searchParams.get("id") || "-";
   const st = { facute: 0, total: 0, octeti: 0, lipsa: 0, stare: "merge" };
   let d;
+  mers.set(id, st);
   try {
     const r = await fetch(`${baza}lista.json${k}`, { cache: "no-store" });
-    if (!r.ok) return fetch(cerere);
+    if (!r.ok) throw new Error(String(r.status));
     d = await r.json();
     // primul fisier de pe Digi arata daca browserul poate lua fisierele direct
     const p = d.fisiere.find((x) => x.digi);
     if (p) { p.r = deschide(p.u, a.signal); await p.r.catch((e) => { if (!(e instanceof Lipsa)) throw e; }); }
-  } catch (e) { a.abort(); return fetch(cerere); }
+  } catch (e) { st.stare = "eroare"; a.abort(); return new Response(null, { status: 204 }); }
   const spune = (fel) => fetch(`${baza}descarcat${k}&fel=${fel}`, { method: "POST" }).catch(() => {});
   st.total = d.fisiere.length;
-  mers.set(id, st);
   spune("incepute");
   const gen = zip(d.fisiere, st, a, spune);
   const pazit = (async function* () { try { yield* gen; } catch (e) { if (st.stare === "merge") st.stare = "eroare"; a.abort(); throw e; } })();
