@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title><%= a.nume %>, fișiere pentru tipar</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#F5F1EA" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/album.css" />
+</head>
+<body class="tipar">
+<% const cm = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
+   const cate = z.deschideri === 1 ? "O deschidere" : z.deschideri + (z.deschideri % 100 >= 20 || z.deschideri % 100 === 0 ? " de" : "") + " deschideri";
+   const cand = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(z.la)); %>
+<header>
+  <p class="fel">Album pentru tipar</p>
+  <h1><%= a.nume %></h1>
+  <p class="indemn"><%= cate %> de <%= cm(z.W) %> × <%= cm(z.H) %> cm<%= z.coperta ? " și coperta" : ", fără copertă" %>. Fișiere JPG, la 300 dpi.</p>
+  <p><a class="b1" href="/tipar/<%= a.slug %>/fisiere?k=<%= a.cheie %>">Descarcă fișierele (<%= Math.max(1, Math.round(z.marime / 1e6)) %> MB)</a></p>
+  <p class="fel">Varianta <%= z.v %>, urcată pe <%= cand %>.<% if (z.v > 1) { %> Dacă ați luat fișierele mai devreme, descărcați-le din nou.<% } %></p>
+</header>
+<main>
+  <h2>Ce e în arhivă</h2>
+  <p><b>deschideri</b>: 01.jpg, 02.jpg și tot așa, în ordinea din album. <% if (z.bx || z.by) { %>Marginea de tăiere e inclusă: câte <%= cm(z.bx) %> cm în stânga și în dreapta, câte <%= cm(z.by) %> cm sus și jos.<% } else { %>Fișierele nu au margine de tăiere.<% } %></p>
+  <% if (z.coperta) { %><p><b>coperta</b>: poza pentru plexiglas, textul și sigla pentru folie, o simulare și măsurile, în „masuri.txt”.</p><% } %>
+</main>
+<footer><%= settings.fotograf %></footer>
+</body>
+</html>

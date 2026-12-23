@@ -1,7 +1,7 @@
 <%- include("_antet", { titlu: "Albume", sectiune: "albume" }) %>
 <% const zi = (iso) => iso ? new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : ""; %>
 <h1>Albume trimise mirilor</h1>
-<% if (sters) { %><p class="salvat" role="status">Am șters albumul „<%= sters %>”. Linkul lui nu mai merge.</p><% } %>
+<% if (sters) { %><p class="salvat" role="status"><%= stersTipar ? "Am șters fișierele de tipar" : "Am șters albumul" %> „<%= sters %>”. Linkul nu mai merge.</p><% } %>
 <section class="bloc">
   <h2>Albumele de acum</h2>
   <% if (!albume.length) { %><p class="gol-mare">Nu ai trimis încă niciun album.</p><% } else { %>
@@ -25,6 +25,23 @@
   <p class="slab">Observațiile se văd în aplicația de albume, la deschiderea lor. După ce aprobă, mirii pot cere albume în plus până apeși „E la tipar”.</p>
   <% } %>
 </section>
+<% if (fisiere.length) { %><section class="bloc">
+  <h2>Fișiere pentru tipar</h2>
+  <table class="evenimente albume">
+    <thead><tr><th>Mirii</th><th>Urcat</th><th>Fișierele</th><th></th></tr></thead>
+    <tbody><% fisiere.forEach((a) => { const z = a.zip; %>
+      <tr>
+        <td class="cuplu"><% if (z) { %><a href="<%= a.link %>" target="_blank" rel="noopener"><%= a.nume %></a><span class="linkul"><%= a.link %></span><% } else { %><%= a.nume %><% } %></td>
+        <td data-l="Urcat"><% if (z) { %>Varianta <%= z.v %>, <%= zi(z.la) %><% } else { %>Urcare neterminată<% } %></td>
+        <td data-l="Fișierele"><% if (z) { %><%= z.deschideri === 1 ? "O deschidere" : z.deschideri + (z.deschideri % 100 >= 20 || z.deschideri % 100 === 0 ? " de" : "") + " deschideri" %><%= z.coperta ? " și coperta" : ", fără copertă" %>, <%= Math.max(1, Math.round(z.marime / 1e6)) %> MB<% } %></td>
+        <td class="fac">
+          <% if (z) { %><button class="buton contur mic" type="button" data-link="<%= a.link %>">Copiază linkul de tipar</button><% } %>
+          <form method="POST" action="/admin/albume/<%= a.slug %>/sterge" data-sterge="<%= a.nume %>" data-tipar="1"><button class="buton contur mic" type="submit">Șterge</button></form>
+        </td>
+      </tr><% }) %></tbody>
+  </table>
+  <p class="slab">Fișierele ocupă loc pe Digi. După ce le-a luat tipografia, le poți șterge.</p>
+</section><% } %>
 <section class="bloc">
   <h2>Cheia pentru aplicația de albume</h2>
   <% if (cheie) { %>
@@ -34,9 +51,9 @@
 </section>
 </main>
 <script>
-document.querySelectorAll("[data-link]").forEach((b) => b.onclick = () => navigator.clipboard.writeText(b.dataset.link).then(() => { b.textContent = "Copiat"; setTimeout(() => { b.textContent = "Copiază linkul"; }, 2000); }));
+document.querySelectorAll("[data-link]").forEach((b) => { const t = b.textContent; b.onclick = () => navigator.clipboard.writeText(b.dataset.link).then(() => { b.textContent = "Copiat"; setTimeout(() => { b.textContent = t; }, 2000); }); });
 document.querySelectorAll("[data-sterge]").forEach((f) => f.onsubmit = () => {
-  if (!confirm(`Ștergi albumul „${f.dataset.sterge}” de pe server?\n\nLinkul mirilor nu mai merge, iar observațiile și ce au ales se șterg. Albumul din aplicația ta rămâne.`)) return false;
+  if (!confirm(f.dataset.tipar ? `Ștergi fișierele de tipar „${f.dataset.sterge}” de pe Digi?\n\nTipografia nu le mai poate descărca. Albumul din aplicația ta rămâne.` : `Ștergi albumul „${f.dataset.sterge}” de pe server?\n\nLinkul mirilor nu mai merge, iar observațiile și ce au ales se șterg. Albumul din aplicația ta rămâne.`)) return false;
   f.querySelector("button").disabled = true; f.querySelector("button").textContent = "Se șterge…";
 });
 </script>

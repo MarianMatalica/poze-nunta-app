@@ -44,7 +44,7 @@
   // Fundalul acoperă pagina Wfolio de la început; textul apare doar dacă trebuie așteptat.
   function arata() { cutie.classList.add("vizibil"); }
 
-  if (!/^(u|miri|album)\/[a-z0-9-]{3,120}(\?k=[A-Za-z0-9_-]{6,40})?$/.test(tinta)) {
+  if (!/^(u|miri|album|tipar)\/[a-z0-9-]{3,120}(\?k=[A-Za-z0-9_-]{6,40})?$/.test(tinta)) {
     $("pa-titlu").textContent = "Linkul nu e complet";
     $("pa-text").textContent = "Scanează din nou codul QR sau deschide linkul primit, întreg.";
     document.querySelector("#pm-asteptare .pa-bara").hidden = true;
@@ -58,6 +58,9 @@
   } else if (tinta.indexOf("album/") === 0) {
     $("pa-titlu").textContent = "Se deschide albumul vostru";
     document.title = "Albumul vostru";
+  } else if (tinta.indexOf("tipar/") === 0) {
+    $("pa-titlu").textContent = "Se deschid fișierele pentru tipar";
+    document.title = "Fișiere pentru tipar";
   } else {
     document.title = "Trimite pozele tale";
   }
