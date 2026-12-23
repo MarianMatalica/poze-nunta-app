@@ -1069,9 +1069,9 @@ async function anuntaDescarcarea(event, ce, ua) {
   }
   const miri = `${event.mireasa} și ${event.mire}`, data = /^\d{4}-\d{2}-\d{2}$/.test(event.data || "") ? event.data.split("-").reverse().join(".") : "";
   const inceput = `${miri}${data ? ` (${data})` : ""} au încercat să descarce ${ce === "fisier" ? "o poză sau o filmare" : "arhiva cu tot"} și nu a mers. Foloseau: ${aparat(ua)}.`;
-  const deTrimis = linkuri.length ? `De aici puteți descărca tot ce v-au trimis invitații:\n${linkuri.map(([n, l]) => `${n}: ${l}`).join("\n")}` : "";
+  const deTrimis = linkuri.length ? `De aici puteți descărca tot ce v-au trimis invitații:\n${linkuri.map(([n, l]) => `${n}: ${l.url}${l.parola ? ` (parola: ${l.parola})` : ""}`).join("\n")}` : "";
   const manual = fara.length ? `Digi nu m-a lăsat să fac linkul pentru ${fara.map(([n]) => n.toLowerCase()).join(" și ")}. Îl faci tu în Digi Storage, la ${fara.map(([, d]) => d).join(" și ")}.` : "";
-  const nota = "Oricine are linkul poate vedea folderul. Pagina le-a spus mirilor că le trimiți tu un link.";
+  const nota = `${linkuri.some(([, l]) => l.parola) ? "Digi cere parola la deschidere, așa că trimite-o împreună cu linkul." : "Oricine are linkul poate vedea folderul."} Pagina le-a spus mirilor că le trimiți tu un link.`;
   await trimiteMail(ANUNT_URL, {
     catre, subiect: `Nu merge descărcarea la ${miri}`,
     text: [inceput, deTrimis && `Le poți trimite asta:\n\n${deTrimis}`, manual, nota].filter(Boolean).join("\n\n"),
