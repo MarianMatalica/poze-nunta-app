@@ -38,7 +38,7 @@
   <p class="exnota">Nu plătiți nimic acum. Vă scriu eu și stabilim restul împreună.</p>
   <button type="button" class="scrie" id="exinapoi">Înapoi la album</button>
 </section>
-<footer><%= settings.fotograf %></footer>
+<% if (semnatura) { %><footer><%= semnatura %></footer><% } %>
 <div id="jos"><span id="cate" aria-live="polite"></span><button type="button" id="aproba" class="b2">Aprob albumul</button><button type="button" id="trimite" class="b1" disabled>Trimite observațiile</button></div>
 <dialog id="intreb"><h2></h2><p></p><div class="act"><button type="button" class="b2" value="nu"></button><button type="button" class="b1" value="da"></button></div></dialog>
 <div id="mare" hidden><div id="maredoc"><img alt="" /></div><button type="button" aria-label="Închide">×</button><div id="maresag"><button type="button" id="mareinapoi" aria-label="Deschiderea dinainte">‹</button><button type="button" id="mareinainte" aria-label="Deschiderea următoare">›</button></div></div>

@@ -28,6 +28,6 @@
   <p><b>deschideri</b>: 01.jpg, 02.jpg și tot așa, în ordinea din album. <% if (z.bx || z.by) { %>Marginea de tăiere e inclusă: câte <%= cm(z.bx) %> cm în stânga și în dreapta, câte <%= cm(z.by) %> cm sus și jos.<% } else { %>Fișierele nu au margine de tăiere.<% } %></p>
   <% if (z.coperta) { %><p><b>coperta</b>: poza pentru plexiglas, textul și sigla pentru folie, o simulare și măsurile, în „masuri.txt”.</p><% } %>
 </main>
-<footer><%= settings.fotograf %></footer>
+<% if (semnatura) { %><footer><%= semnatura %></footer><% } %>
 </body>
 </html>

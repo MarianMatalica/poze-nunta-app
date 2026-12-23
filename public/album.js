@@ -54,13 +54,13 @@
   var cere = function () { return D.extra && D.extra.total ? D.extra : null; };
   var suma = function (a) { return Math.floor(a.a20 / 3) * P.p20[2] + (a.a20 % 3 ? P.p20[a.a20 % 3 - 1] : 0) + a.a30 * P.p30 + a.cutii * P.cutie; };
   var spus = function (a) { var n = function (x, f) { return x ? (x === 1 ? "un album " : x + " albume ") + f : ""; }; var L = [n(a.a20, "20×20"), n(a.a30, "30×30"), a.cutii ? (a.cutii === 1 ? "o cutie cu stick" : a.cutii + " cutii cu stick") : ""].filter(Boolean); return (L.length > 1 ? L.slice(0, -1).join(", ") + " și " : "") + L[L.length - 1]; };
-  var patrat = Math.abs(D.raport - 2) < .1; // albumele în plus sunt 20×20 și 30×30, deci numai după o machetă pătrată
+  var patrat = !!P && Math.abs(D.raport - 2) < .1; // fără prețuri: albumul nu e trimis de Marian, deci fără ofertă; albumele în plus sunt 20×20 și 30×30, deci numai după o machetă pătrată
   function inPlus() { // rândul din cartonașul „Albumul e aprobat”
     var d = el("div", "inplus"), v = cere(); if (v) d.append("Ați cerut în plus " + spus(v) + ", în total " + v.total + " €. Vă scriu eu și stabilim restul.");
     if (!D.tipar && patrat) { var b = el("button", v ? "scrie" : "b2", v ? "Schimb ce am ales" : "Vreau un album în plus"); b.type = "button"; b.onclick = laExtra; d.append(b); }
     return d.childNodes.length ? d : "";
   }
-  [["a20", "Album 20×20", P.p20[0] + " €. Două costă " + P.p20[1] + " €, trei " + P.p20[2] + " €.", 20], ["a30", "Album 30×30", P.p30 + " € bucata.", 30], ["cutii", "Cutie și stick USB", "Albumele în plus vin fără cutie. Cu tot cu stick, cutia costă " + P.cutie + " €."]].forEach(function (r) {
+  (P ? [["a20", "Album 20×20", P.p20[0] + " €. Două costă " + P.p20[1] + " €, trei " + P.p20[2] + " €.", 20], ["a30", "Album 30×30", P.p30 + " € bucata.", 30], ["cutii", "Cutie și stick USB", "Albumele în plus vin fără cutie. Cu tot cu stick, cutia costă " + P.cutie + " €."]] : []).forEach(function (r) {
     var d = el("div", "exr"), i = el("div", "exi"), t = el("div", "ext"), p = el("div", "expas"), m = el("button", "", "−"), o = el("output", "", "0"), u = el("button", "", "+"), schimb = function (k) { return function () { ales[r[0]] += k; extra(); }; };
     if (r[3]) { var g = el("img"); g.alt = ""; g.src = poza(C ? { f: C.fata } : D.deschideri[0]); g.style.width = r[3] / 30 * 100 + "%"; g.style.aspectRatio = C ? D.raport / 2 : D.raport; i.append(g); }
     m.type = u.type = "button"; m.setAttribute("aria-label", "Mai puține: " + r[1]); u.setAttribute("aria-label", "Mai multe: " + r[1]); m.onclick = schimb(-1); u.onclick = schimb(1); t.append(el("b", "", r[1]), el("span", "", r[2])); p.append(m, o, u); d.append(i, t, p); $("#exrand").append(d); randuri[r[0]] = { d: d, m: m, o: o, u: u };
