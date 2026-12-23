@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title><%= nume || "Albumul nu mai e aici" %></title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#F5F1EA" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/album.css" />
+</head>
+<body class="tipar">
+<header>
+<% if (!nume) { %>
+  <h1>Albumul nu mai e aici</h1>
+  <p class="indemn">S-a șters deja sau linkul nu e întreg. Macheta a rămas în browserul în care ai lucrat, așa că poți trimite albumul din nou.</p>
+<% } else if (acum) { %>
+  <h1><%= nume %></h1>
+  <p class="indemn"><%= sterge ? "Gata. Albumul rămâne pe server până pe " + sterge + "." : "Albumul rămâne pe server." %></p>
+<% } else if (!sterge) { %>
+  <h1><%= nume %></h1>
+  <p class="indemn">Albumul rămâne pe server, nu trebuie să faci nimic.</p>
+<% } else if (folosit) { %>
+  <h1><%= nume %></h1>
+  <p class="indemn">Ai prelungit deja o dată. Albumul se șterge pe <%= sterge %>.</p>
+<% } else { %>
+  <h1><%= nume %></h1>
+  <p class="indemn">Albumul se șterge pe <%= sterge %>. Îl poți păstra încă <%= zile %>, o singură dată.</p>
+  <form method="post"><button class="b1" type="submit">Mai păstrează-l <%= zile %></button></form>
+<% } %>
+</header>
+<footer><%= settings.fotograf %></footer>
+</body>
+</html>
